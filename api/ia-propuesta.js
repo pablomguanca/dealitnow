@@ -7,15 +7,23 @@
 // Con { accion: 'editar', pedido, propuesta } es «Editar con IA» (src/ia-editar.js): devuelve
 // solo las secciones que cambian y cuenta aparte, en planes/{uid}.iaEdicion. Va en la misma
 // función por el límite de funciones de Vercel.
+//
+// El uso se RESERVA antes de llamar a Gemini, en una transacción (reglas en src/consumo-ia.js):
+// así dos pedidos simultáneos no se quedan con el mismo último cupo. Gemini se llama fuera de
+// la transacción. Al terminar, la reserva se confirma (salió bien), se libera (falló de una
+// forma confirmada: el uso se devuelve una sola vez) o queda reservada (timeout o corte de
+// red: Gemini pudo haberla procesado, el uso queda contado y se registra en el log).
+import { randomUUID } from 'node:crypto';
 import { esPro, mesDe } from '../src/planes.js';
 import {
-  LIMITE_IA_GRATIS, LIMITE_IA_PRO, TEXTO_MAX, TEXTO_MIN,
-  esquemaIA, instruccionesIA, mensajeIA, preciosDeReferencia, propuestaDesdeIA, temasPermitidos, usosIADelMes
+  LIMITE_IA_GRATIS, TEXTO_MAX, TEXTO_MIN,
+  esquemaIA, instruccionesIA, mensajeIA, preciosDeReferencia, propuestaDesdeIA, temasPermitidos
 } from '../src/ia.js';
 import {
-  LIMITE_EDICION_GRATIS, LIMITE_EDICION_PRO, PEDIDO_MAX, PEDIDO_MIN, PROPUESTA_MAX,
-  cambiosDesdeIA, contenidoParaEditar, esquemaEdicion, instruccionesEdicion, mensajeEdicion, usosEdicionDelMes
+  LIMITE_EDICION_GRATIS, PEDIDO_MAX, PEDIDO_MIN, PROPUESTA_MAX,
+  cambiosDesdeIA, contenidoParaEditar, esquemaEdicion, instruccionesEdicion, mensajeEdicion
 } from '../src/ia-editar.js';
+import { confirmarUso, debeLiberar, liberarUso, nuevaReserva, reservarUso, usosDelMes } from '../src/consumo-ia.js';
 import { firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { generarJSON } from './_lib/gemini.js';
@@ -42,46 +50,121 @@ const emisorDe = async (db, uid) => {
   }
 };
 
-// Plan del dueño y si se le aplica el límite de Gratis (sin límite: Pro, o planes apagados).
-const planDe = async (db, sesion, planesActivos, momento) => {
-  const refPlan = db().collection('planes').doc(sesion.uid);
-  const snapPlan = await refPlan.get();
-  const plan = snapPlan.exists ? snapPlan.data() : {};
-  return { refPlan, plan, sinLimite: esPro(plan, momento) || !planesActivos(sesion.email) };
+// --- Reservas del consumo (planes/{uid} y planes/{uid}/reservasIA/{id}) ---
+
+const refsDe = (db, uid, id) => {
+  const plan = db().collection('planes').doc(uid);
+  return { plan, reserva: plan.collection('reservasIA').doc(id) };
 };
 
-const armar = async ({ cuerpo, sesion, db, planesActivos, generar, momento }, res) => {
+// Reserva un uso del mes. El id se genera antes y se reusa en cada reintento de la
+// transacción: si la reserva ya existe (un intento anterior se guardó), no se cuenta otra vez.
+export const reservar = ({ db, uid, id, tipo, mes, activos, momento }) => {
+  const refs = refsDe(db, uid, id);
+  return db().runTransaction(async tx => {
+    const snapPlan = await tx.get(refs.plan);
+    const snapReserva = await tx.get(refs.reserva);
+    const plan = snapPlan.exists ? snapPlan.data() : {};
+    // Sin límite de Gratis: Pro, o los planes apagados para esta cuenta.
+    const sinLimite = esPro(plan, momento) || !activos;
+    if (snapReserva.exists) return { usados: usosDelMes(plan, tipo, mes), sinLimite };
+    const r = reservarUso({ plan, tipo, mes, sinLimite });
+    if (r.error) return { error: r.error };
+    tx.set(refs.plan, r.cambiosPlan, { merge: true });
+    tx.set(refs.reserva, { ...nuevaReserva({ tipo, mes }), creada: momento });
+    return { usados: r.usados, sinLimite };
+  });
+};
+
+// Devuelve el uso de una reserva que sigue «reservada», en el mes de la reserva. Si ya se
+// liberó o se confirmó, no hace nada: liberar dos veces no devuelve dos usos.
+export const liberar = ({ db, uid, id, ahora }) => {
+  const refs = refsDe(db, uid, id);
+  return db().runTransaction(async tx => {
+    const snapReserva = await tx.get(refs.reserva);
+    const reserva = snapReserva.exists ? snapReserva.data() : null;
+    if (!liberarUso({ plan: {}, reserva })) return false;
+    const snapPlan = await tx.get(refs.plan);
+    const r = liberarUso({ plan: snapPlan.exists ? snapPlan.data() : {}, reserva });
+    tx.set(refs.plan, r.cambiosPlan, { merge: true });
+    tx.update(refs.reserva, { estado: r.estado, liberada: ahora() });
+    return true;
+  });
+};
+
+// Marca la reserva como confirmada (Gemini respondió bien). No toca el contador.
+export const confirmar = ({ db, uid, id, ahora }) => {
+  const refs = refsDe(db, uid, id);
+  return db().runTransaction(async tx => {
+    const snapReserva = await tx.get(refs.reserva);
+    const r = confirmarUso(snapReserva.exists ? snapReserva.data() : null);
+    if (!r) return false;
+    tx.update(refs.reserva, { estado: r.estado, confirmada: ahora() });
+    return true;
+  });
+};
+
+// Reserva un uso de `tipo` (ia | iaEdicion), hace el trabajo con Gemini y cierra la reserva.
+// Un error al liberar o al confirmar se registra, pero nunca reemplaza al error original.
+const conReserva = async ({ db, sesion, planesActivos, momento, ahora, nuevoId }, tipo, trabajo) => {
+  const { uid } = sesion;
+  const mes = mesDe(momento);
+  const id = nuevoId();
+  const datos = { db, uid, id, ahora };
+  const contexto = () => JSON.stringify({ uid, reserva: id, tipo, mes });
+  const avisarSiFalla = accion => e => console.error(`No se pudo ${accion} la reserva de IA:`, contexto(), e?.message);
+
+  let reserva;
+  try {
+    reserva = await reservar({ db, uid, id, tipo, mes, activos: planesActivos(sesion.email), momento });
+  } catch (e) {
+    // Por si la transacción se guardó pero informó un error: liberar es idempotente.
+    await liberar(datos).catch(avisarSiFalla('liberar'));
+    throw e;
+  }
+  if (reserva.error) throw new ErrorHttp(403, reserva.error);
+
+  let resultado;
+  try {
+    resultado = await trabajo({ sinLimite: reserva.sinLimite });
+  } catch (e) {
+    if (debeLiberar(e)) await liberar(datos).catch(avisarSiFalla('liberar'));
+    else console.warn('IA con resultado ambiguo: el uso queda contado.', contexto(), e?.codigo || e?.message);
+    throw e;
+  }
+  await confirmar(datos).catch(avisarSiFalla('confirmar'));
+  return { resultado, usados: reserva.usados, sinLimite: reserva.sinLimite };
+};
+
+const armar = async (ctx, res) => {
+  const { cuerpo, sesion, db, generar } = ctx;
   const dictado = typeof cuerpo.texto === 'string' ? cuerpo.texto.trim() : '';
   if (dictado.length < TEXTO_MIN) return responder(res, 400, { error: 'texto-corto' });
   if (dictado.length > TEXTO_MAX) return responder(res, 400, { error: 'texto-largo' });
-  const { uid } = sesion;
-  const mes = mesDe(momento);
-  const { refPlan, plan, sinLimite } = await planDe(db, sesion, planesActivos, momento);
-  const limite = sinLimite ? LIMITE_IA_PRO : LIMITE_IA_GRATIS;
-  const usados = usosIADelMes(plan, mes);
-  if (usados >= limite) throw new ErrorHttp(403, sinLimite ? 'limite-ia-pro' : 'limite-ia');
 
-  // En Gratis la IA elige solo diseños gratis: así la propuesta se puede enviar.
-  const temas = temasPermitidos(sinLimite);
-  const [emisor, historial] = await Promise.all([emisorDe(db, uid), historialDe(db, uid)]);
-  const respuesta = await generar({
-    sistema: instruccionesIA(temas, emisor),
-    mensaje: mensajeIA(dictado, preciosDeReferencia(historial)),
-    esquema: esquemaIA(temas)
+  const { resultado, usados, sinLimite } = await conReserva(ctx, 'ia', async ({ sinLimite }) => {
+    // En Gratis la IA elige solo diseños gratis: así la propuesta se puede enviar.
+    const temas = temasPermitidos(sinLimite);
+    const [emisor, historial] = await Promise.all([emisorDe(db, sesion.uid), historialDe(db, sesion.uid)]);
+    const respuesta = await generar({
+      sistema: instruccionesIA(temas, emisor),
+      mensaje: mensajeIA(dictado, preciosDeReferencia(historial)),
+      esquema: esquemaIA(temas)
+    });
+    const propuesta = propuestaDesdeIA(respuesta, { temas, dictado });
+    if (!propuesta.contenido.servicios.length) throw new ErrorHttp(422, 'ia-sin-servicios');
+    return propuesta;
   });
-  const { contenido, avisos } = propuestaDesdeIA(respuesta, { temas, dictado });
-  if (!contenido.servicios.length) throw new ErrorHttp(422, 'ia-sin-servicios');
-
-  await refPlan.set({ ia: { [mes]: usados + 1 } }, { merge: true });
   return responder(res, 200, {
-    contenido,
-    avisos,
-    usados: usados + 1,
+    contenido: resultado.contenido,
+    avisos: resultado.avisos,
+    usados,
     limite: sinLimite ? null : LIMITE_IA_GRATIS
   });
 };
 
-const editar = async ({ cuerpo, sesion, db, planesActivos, generar, momento }, res) => {
+const editar = async (ctx, res) => {
+  const { cuerpo, sesion, db, generar } = ctx;
   const pedido = typeof cuerpo.pedido === 'string' ? cuerpo.pedido.trim() : '';
   if (pedido.length < PEDIDO_MIN) return responder(res, 400, { error: 'pedido-corto' });
   if (pedido.length > PEDIDO_MAX) return responder(res, 400, { error: 'pedido-largo' });
@@ -90,33 +173,27 @@ const editar = async ({ cuerpo, sesion, db, planesActivos, generar, momento }, r
   const actual = contenidoParaEditar(cuerpo.propuesta);
   if (JSON.stringify(actual).length > PROPUESTA_MAX) return responder(res, 400, { error: 'propuesta-larga' });
 
-  const mes = mesDe(momento);
-  const { refPlan, plan, sinLimite } = await planDe(db, sesion, planesActivos, momento);
-  const limite = sinLimite ? LIMITE_EDICION_PRO : LIMITE_EDICION_GRATIS;
-  const usados = usosEdicionDelMes(plan, mes);
-  if (usados >= limite) throw new ErrorHttp(403, sinLimite ? 'limite-edicion-pro' : 'limite-edicion');
-
-  const emisor = await emisorDe(db, sesion.uid);
-  const respuesta = await generar({
-    sistema: instruccionesEdicion(emisor),
-    mensaje: mensajeEdicion(pedido, actual),
-    esquema: esquemaEdicion()
-  });
-  const resultado = cambiosDesdeIA(respuesta, actual, { pedido });
-
   // La IA ya trabajó (y costó): cuenta aunque no haya encontrado qué cambiar.
-  await refPlan.set({ iaEdicion: { [mes]: usados + 1 } }, { merge: true });
-  return responder(res, 200, { ...resultado, usados: usados + 1, limite: sinLimite ? null : LIMITE_EDICION_GRATIS });
+  const { resultado, usados, sinLimite } = await conReserva(ctx, 'iaEdicion', async () => {
+    const emisor = await emisorDe(db, sesion.uid);
+    const respuesta = await generar({
+      sistema: instruccionesEdicion(emisor),
+      mensaje: mensajeEdicion(pedido, actual),
+      esquema: esquemaEdicion()
+    });
+    return cambiosDesdeIA(respuesta, actual, { pedido });
+  });
+  return responder(res, 200, { ...resultado, usados, limite: sinLimite ? null : LIMITE_EDICION_GRATIS });
 };
 
-export const crearHandler = ({ db, sesionDe, planesActivos, generar, ahora = () => new Date() }) => async (req, res) => {
+export const crearHandler = ({ db, sesionDe, planesActivos, generar, ahora = () => new Date(), nuevoId = () => randomUUID() }) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   const accion = cuerpo.accion === 'editar' ? editar : armar;
   try {
     const sesion = await sesionDe(req);
     if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
-    return await accion({ cuerpo, sesion, db, planesActivos, generar, momento: ahora() }, res);
+    return await accion({ cuerpo, sesion, db, planesActivos, generar, momento: ahora(), ahora, nuevoId }, res);
   } catch (e) {
     return fallar(res, e);
   }
