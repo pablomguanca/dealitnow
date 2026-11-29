@@ -3,6 +3,7 @@ import { LIMITE_IA_GRATIS, esquemaIA, instruccionesIA, preciosDeReferencia, prop
 import { LIMITE_EDICION_GRATIS, SECCIONES_EDICION, aplicarCambios, cambiosDesdeIA, contenidoParaEditar, detalleCambio, esquemaEdicion } from '../src/ia-editar.js';
 import { crearHandler } from '../api/ia-propuesta.js';
 import { TEMAS, vacio } from '../src/modelo.js';
+import { crearFirestore } from './mocks/firestore-transaccional.js';
 
 const AHORA = new Date('2026-11-15T15:00:00-03:00');
 const MES = '2026-11';
@@ -128,23 +129,14 @@ describe('reglas de la IA', () => {
   });
 });
 
-// Firestore mínimo: planes (get / set con merge) y proposals (consulta del historial).
+// Firestore en memoria con transacciones (tests/mocks/firestore-transaccional.js): planes,
+// users y proposals (consulta del historial, vacía).
 const crearDb = (planes = {}, users = {}) => {
-  const datos = { planes: structuredClone(planes) };
-  const coleccionUsers = { doc: id => ({ get: async () => ({ exists: !!users[id], data: () => users[id] }) }) };
-  const consulta = { where: () => consulta, orderBy: () => consulta, limit: () => consulta, get: async () => ({ docs: [] }) };
-  const db = {
-    collection: nombre => (nombre === 'proposals' ? consulta : nombre === 'users' ? coleccionUsers : {
-      doc: id => ({
-        get: async () => ({ exists: !!datos.planes[id], data: () => datos.planes[id] }),
-        set: async (valor) => {
-          const actual = datos.planes[id] || {};
-          datos.planes[id] = { ...actual, ...valor, ia: { ...actual.ia, ...valor.ia }, iaEdicion: { ...actual.iaEdicion, ...valor.iaEdicion } };
-        }
-      })
-    })
-  };
-  return { db: () => db, datos };
+  const docs = {};
+  for (const [id, d] of Object.entries(planes)) docs[`planes/${id}`] = d;
+  for (const [id, d] of Object.entries(users)) docs[`users/${id}`] = d;
+  const mock = crearFirestore({ docs });
+  return { db: mock.db, datos: { get planes() { return mock.coleccion('planes'); } } };
 };
 const res = () => {
   const r = { estado: null, cuerpo: undefined };
@@ -219,7 +211,8 @@ describe('POST /api/ia-propuesta', () => {
     const vacia = res();
     await handler(db, { generar: async () => respuestaIA({ servicios: [] }) })(post({ texto: TEXTO }), vacia);
     expect([sinSesion.estado, corto.estado, vacia.estado]).toEqual([401, 400, 422]);
-    expect(datos.planes.duenio).toBeUndefined();
+    // El uso se reservó y se devolvió al fallar: el contador queda como estaba.
+    expect(datos.planes.duenio?.ia?.[MES] ?? 0).toBe(0);
   });
 });
 

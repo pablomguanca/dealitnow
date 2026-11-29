@@ -48,10 +48,18 @@ export const generarJSON = async ({ sistema, mensaje, esquema, tiempoTotalMs = T
   const limite = Date.now() + tiempoTotalMs;
   const restante = () => limite - Date.now();
   const vencido = e => e?.name === 'TimeoutError' || e?.name === 'AbortError';
-  const comoError = e => {
-    if (e instanceof ErrorHttp) return e;
-    console.error(vencido(e) ? 'Gemini tardó demasiado.' : `No se pudo llamar a Gemini: ${e?.message}`);
-    return new ErrorHttp(503, 'ia-ocupada');
+  // Un timeout o un corte de red (cualquier falla que no sea una respuesta HTTP de Gemini) es
+  // ambiguo: Gemini pudo haber procesado el pedido. Se marca con `ambiguo` (no cambia el código
+  // ni el estado HTTP) para que api/ia-propuesta.js conserve el uso reservado.
+  const esAmbiguo = e => !(e instanceof ErrorHttp);
+  const comoError = (e, antesAmbiguo = false) => {
+    let error = e;
+    if (!(e instanceof ErrorHttp)) {
+      console.error(vencido(e) ? 'Gemini tardó demasiado.' : `No se pudo llamar a Gemini: ${e?.message}`);
+      error = new ErrorHttp(503, 'ia-ocupada');
+    }
+    if (antesAmbiguo || esAmbiguo(e)) error.ambiguo = true;
+    return error;
   };
 
   let respuesta;
@@ -63,7 +71,8 @@ export const generarJSON = async ({ sistema, mensaje, esquema, tiempoTotalMs = T
     try {
       respuesta = await llamar(cuerpo, restante());
     } catch (e2) {
-      throw comoError(e2);
+      // Si el primer intento fue ambiguo, el resultado sigue siéndolo aunque el reintento falle.
+      throw comoError(e2, esAmbiguo(e));
     }
   }
 
