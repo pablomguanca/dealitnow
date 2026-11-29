@@ -5,6 +5,7 @@ import {
   texto
 } from './lib/formato.js';
 import { normalizarVideo, vacioVideo } from './video.js';
+import { normalizarSecciones } from './secciones.js';
 import { TEMAS_CATALOGO, PLANTILLAS_CATALOGO } from './plantillas-catalogo.js';
 import { PLANTILLAS_PORTFOLIO_CATALOGO } from './portfolios-catalogo.js';
 
@@ -1063,6 +1064,8 @@ export const normalizarPropuesta = (datos, { logoValido = logo => /^data:image\/
     condiciones: texto(d.condiciones),
     proximosPasos: texto(d.proximosPasos),
     cobro: normalizarCobro(d.cobro),
+    // Orden, secciones ocultas, títulos y textos propios (src/secciones.js).
+    secciones: normalizarSecciones(d.secciones),
     opciones: {
       ...base.opciones,
       ...(d.opciones || {}),
@@ -1824,6 +1827,8 @@ export const normalizarPortafolio = (datos, { logoValido = logo => /^data:image\
     serviciosWeb: lista(d.serviciosWeb, LISTAS_PORTAFOLIO.serviciosWeb.nuevo),
     testimonios: lista(d.testimonios, LISTAS_PORTAFOLIO.testimonios.nuevo),
     faqs: lista(d.faqs, LISTAS_PORTAFOLIO.faqs.nuevo),
+    // Orden, secciones ocultas, títulos y textos propios (src/secciones.js).
+    secciones: normalizarSecciones(d.secciones),
     opciones: {
       ...base.opciones,
       ...(d.opciones || {}),

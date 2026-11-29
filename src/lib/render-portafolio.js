@@ -11,6 +11,10 @@
 import { esc, parrafos } from './formato.js';
 import { atributoEditar } from '../editar-documento.js';
 import { ENCUADRES_IMAGEN } from '../modelo.js';
+import { SECCIONES_PORTAFOLIO, TEXTOS_PORTAFOLIO, ordenarBloques, tituloDeSeccion, textoDe } from '../secciones.js';
+
+// Número de cada sección: se pone después de ordenarlas (el dueño elige el orden).
+const NUM = '§N§';
 import {
   ICONO_EXTERNO,
   vacioHTML,
@@ -87,6 +91,12 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
   const nombre = e.nombre.trim();
   const tituloPf = pf.titulo.trim() || pf.nombreInterno.trim() || 'tu portfolio';
   const hero = heroDePortada(tipoPortada);
+  // Secciones: orden, ocultas, títulos y textos propios del dueño (src/secciones.js).
+  const sec = s.secciones || {};
+  const t = k => textoDe(sec, TEXTOS_PORTAFOLIO, k);
+  const edT = k => ed(`pf:secciones.textos.${k}`);
+  const tit = (id, porDefecto) => tituloDeSeccion(sec, id, porDefecto);
+  const kTit = id => `pf:secciones.titulos.${id}`;
 
   // Las claves de los ítems usan su lugar en la lista completa (con los vacíos), que es el
   // del editor.
@@ -162,7 +172,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
         ${web ? `
           <div class="pf-hero__acciones">
             ${botonCta('boton--primario boton--grande')}
-            ${proyectos.length ? `<a class="pf-hero__ver" href="#sec-proyectos" data-scroll-interno><span>Ver proyectos</span>${ICONO_FLECHA}</a>` : ''}
+            ${proyectos.length ? `<a class="pf-hero__ver" href="#sec-proyectos" data-scroll-interno><span${edT('hero-verProyectos')}>${esc(t('hero-verProyectos'))}</span>${ICONO_FLECHA}</a>` : ''}
           </div>` : ''}
       </div>
       ${datosHero.length ? `<dl class="pf-hero__datos">${datosHero.map(([v, t, k, enPalabras]) => `<div${enPalabras ? ' class="pf-hero__dato--texto"' : ''}${ed(k)}><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
@@ -170,8 +180,8 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
 
   // ---------- Secciones ----------
   const secciones = [];
-  const sumar = (id, nav, html) => secciones.push({ id, nav, html });
-  const num = () => secciones.length + 1;
+  const sumar = (id, nav, html, seccion) => secciones.push({ id, nav, html, seccion });
+  const num = () => NUM;
 
   const redes = redesEmisorHTML(e, web);
   if (e.presentacion.trim() || e.foto || especialidades.length || redes) {
@@ -193,14 +203,14 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
           atributosImg: lb ? ` data-lightbox-src="${esc(e.foto)}" data-lightbox-caption="${esc(nombre)}"` : ''
         }) : ''}
         <div class="pf-sobre__texto">
-          <p class="pf-sobre__etiqueta"><span aria-hidden="true">${dosDigitos(num())}</span> Sobre mí</p>
-          <h2 class="pf-sobre__titulo"${ed('emisor.nombre')}>${nombre ? `Hola, soy ${tituloSinCortes(nombre)}` : 'Quién soy'}</h2>
+          <p class="pf-sobre__etiqueta"><span aria-hidden="true">${num()}</span> <span${edT('sobre-etiqueta')}>${esc(t('sobre-etiqueta'))}</span></p>
+          <h2 class="pf-sobre__titulo"${ed(kTit('sobre'))}>${tituloSinCortes(tit('sobre', nombre ? `Hola, soy ${nombre}` : 'Quién soy'))}</h2>
           ${e.ubicacion?.trim() ? `<p class="pf-sobre__ubicacion"${ed('emisor.ubicacion')}>${ICONO_UBICACION}${esc(e.ubicacion.trim())}</p>` : ''}
           ${e.presentacion.trim() ? `<div class="pf-sobre__presentacion"${ed('emisor.presentacion')}>${parrafos(e.presentacion)}</div>` : ''}
           ${chips}
           ${redes}
         </div>
-      </section>`);
+      </section>`, 'sobre');
   }
 
   const video = videoSeccionHTML(s.video, web);
@@ -209,7 +219,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       <section class="pf-sec pf-sec--video" id="sec-video">
         ${cabeceraHTML({ num: num(), titulo: s.video.titulo.trim() || 'Mirá cómo trabajo', claveTitulo: 'pf:video.titulo', ed })}
         <div${ed('pf:video.url')}>${video}</div>
-      </section>`);
+      </section>`, 'video');
   }
 
   if (proyectos.length) {
@@ -253,10 +263,10 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
     }).join('');
     sumar('sec-proyectos', 'Proyectos', `
       <section class="pf-sec pf-sec--proyectos" id="sec-proyectos">
-        ${cabeceraHTML({ num: num(), titulo: 'Proyectos', claveTitulo: 'pf:lista:proyectos', ed })}
+        ${cabeceraHTML({ num: num(), titulo: tit('proyectos', 'Proyectos'), claveTitulo: kTit('proyectos'), ed })}
         ${indice}
         <div class="pf-casos">${casos}</div>
-      </section>`);
+      </section>`, 'proyectos');
   }
 
   if (galeria.length) {
@@ -264,7 +274,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       <section class="pf-sec pf-sec--galeria" id="sec-galeria">
         ${cabeceraHTML({ num: num(), titulo: op.galeriaTitulo?.trim() || 'Galería', claveTitulo: 'pf:opciones.galeriaTitulo', bajada: op.galeriaSubtitulo?.trim() || '', claveBajada: 'pf:opciones.galeriaSubtitulo', ed })}
         ${galeriaSeccionHTML(galeria, { ...op, galeriaSubtitulo: '' }, web, { editar: clave('galeria', s.galeria) })}
-      </section>`);
+      </section>`, 'galeria');
   }
 
   if (servicios.length) {
@@ -290,23 +300,23 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       <section class="pf-sec pf-sec--servicios" id="sec-servicios">
         ${cabeceraHTML({ num: num(), titulo: op.serviciosTitulo?.trim() || 'Servicios', claveTitulo: 'pf:opciones.serviciosTitulo', ed })}
         <div class="servicios-web-grilla">${tarjetas}</div>
-      </section>`);
+      </section>`, 'servicios');
   }
 
   if (testimonios.length) {
     sumar('sec-testimonios', 'Testimonios', `
       <section class="pf-sec pf-sec--testimonios" id="sec-testimonios">
-        ${cabeceraHTML({ num: num(), titulo: 'Lo que dicen mis clientes', claveTitulo: 'pf:lista:testimonios', ed })}
+        ${cabeceraHTML({ num: num(), titulo: tit('testimonios', 'Lo que dicen mis clientes'), claveTitulo: kTit('testimonios'), ed })}
         ${testimoniosSeccionHTML(testimonios, web, usaLightbox, { editar: clave('testimonios', s.testimonios) })}
-      </section>`);
+      </section>`, 'testimonios');
   }
 
   if (faqs.length) {
     sumar('sec-faq', 'Preguntas', `
       <section class="pf-sec pf-sec--faq" id="sec-faq">
-        ${cabeceraHTML({ num: num(), titulo: 'Preguntas frecuentes', claveTitulo: 'pf:lista:faqs', ed })}
+        ${cabeceraHTML({ num: num(), titulo: tit('faqs', 'Preguntas frecuentes'), claveTitulo: kTit('faqs'), ed })}
         ${faqsSeccionHTML(faqs, web, { editar: clave('faqs', s.faqs) })}
-      </section>`);
+      </section>`, 'faqs');
   }
 
   // ---------- Contacto ----------
@@ -325,7 +335,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
   }
   const contacto = web || datos.length ? `
     <section class="pf-contacto" id="sec-contacto">
-      <p class="pf-contacto__etiqueta">Contacto</p>
+      <p class="pf-contacto__etiqueta"${edT('contacto-etiqueta')}>${esc(t('contacto-etiqueta'))}</p>
       <h2 class="pf-contacto__titulo"${ed('pf:portafolio.cierreTitulo')}>${tituloSinCortes(pf.cierreTitulo.trim() || '¿Trabajamos juntos?')}</h2>
       <p class="pf-contacto__texto"${ed('pf:portafolio.cierreTexto')}>${esc(pf.cierreTexto.trim() || 'Contame qué tenés en mente y armamos una propuesta a medida.')}</p>
       ${botones.length ? `<div class="pf-contacto__acciones">${botones.join('')}</div>` : ''}
@@ -333,11 +343,17 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
     </section>` : '';
   if (contacto) secciones.push({ id: 'sec-contacto', nav: 'Contacto', html: '' });
 
-  const nav = web && op.barraNav !== false && secciones.length > 1
+  // El orden que eligió el dueño, sin las que ocultó; el contacto queda al final. Recién
+  // ahora se numeran. Con un título propio, la barra de navegación lo usa también.
+  const ordenadas = ordenarBloques(secciones, SECCIONES_PORTAFOLIO, sec)
+    .map((b, i) => ({ ...b, html: b.html.split(NUM).join(dosDigitos(i + 1)).replace(/<section([^>]*)>/, b.seccion ? `<section$1 data-seccion="${b.seccion}">` : '<section$1>') }));
+  const navDe = b => (b.seccion && sec.titulos?.[b.seccion]?.trim() ? sec.titulos[b.seccion].trim() : b.nav);
+
+  const nav = web && op.barraNav !== false && ordenadas.length > 1
     ? `<nav class="doc-nav pf-nav" aria-label="Secciones de la página">
         <a class="doc-nav__marca" href="#sec-inicio" data-scroll-interno>${esc(nombre || pf.insignia.trim() || 'Inicio')}</a>
         <ul class="doc-nav__links">
-          ${secciones.map(b => `<li><a class="doc-nav__link" href="#${esc(b.id)}" data-scroll-interno>${esc(b.nav)}</a></li>`).join('')}
+          ${ordenadas.map(b => `<li><a class="doc-nav__link" href="#${esc(b.id)}" data-scroll-interno>${esc(navDe(b))}</a></li>`).join('')}
         </ul>
       </nav>`
     : '';
@@ -359,7 +375,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       ${botonCta('boton--primario')}
     </div>` : '';
 
-  const vacio = secciones.filter(b => b.html).length
+  const vacio = ordenadas.filter(b => b.html).length
     ? ''
     : '<p class="doc-nota pf-vacio">Sumá tus proyectos, fotos y servicios desde el editor para armar tu página.</p>';
 
@@ -368,7 +384,7 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
     ${nav}
     <div class="pf-cuerpo">
       ${vacio}
-      ${secciones.map(b => b.html).join('')}
+      ${ordenadas.map(b => b.html).join('')}
     </div>
     ${contacto}
     ${pie}

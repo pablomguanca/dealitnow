@@ -25,6 +25,16 @@ import { decoracionPortadaSVG } from './decoraciones.js';
 import { analizarVideo } from '../video.js';
 import { resolverColoresTema } from './tema.js';
 import { atributoEditar } from '../editar-documento.js';
+import {
+  SECCIONES_PROPUESTA,
+  TEXTOS_PROPUESTA,
+  ordenarBloques,
+  tituloDeSeccion,
+  textoDe
+} from '../secciones.js';
+
+// Textos fijos de Dealit, para quien no pasa los propios (miniaturas, presupuesto).
+const textoPorDefecto = clave => TEXTOS_PROPUESTA[clave]?.texto || '';
 
 export const ICONO_SUMAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>';
 export const ICONO_SUMADO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
@@ -320,7 +330,8 @@ export const bloquePortafolioEnPropuestaHTML = (pfResumen, web, lightbox = true,
     ${galeriaPf.length ? `<div style="margin-top:${proyectos.length ? '1.6em' : '0'}">${galeriaSeccionHTML(galeriaPf, { galeriaLayout: 'bento', lightbox }, web)}</div>` : ''}`;
 };
 
-export const servicioHTML = (s, moneda, web, { seleccion = new Set(), esAceptada = false, lightbox = true, ed = () => '', indice = -1 } = {}) => {
+// t / edT: los textos fijos propios del dueño (secciones.textos) y su clave para tocarlos en el editor.
+export const servicioHTML = (s, moneda, web, { seleccion = new Set(), esAceptada = false, lightbox = true, ed = () => '', indice = -1, t = textoPorDefecto, edT = () => '' } = {}) => {
   const k = campo => (indice >= 0 ? ed(`servicios:${indice}${campo ? `:${campo}` : ''}`) : '');
   const precio = numero(s.precio);
   const cantidad = numero(s.cantidad);
@@ -331,14 +342,14 @@ export const servicioHTML = (s, moneda, web, { seleccion = new Set(), esAceptada
   const sumado = s.opcional && seleccion.has(s.id);
   if (sumado && !web) modo += ', sumado por el cliente';
   const entregables = lineas(s.entregables);
-  const etiquetaModalidad = s.modalidad === 'mensual' ? 'Abono mensual' : s.modalidad === 'hora' ? 'Por hora' : 'Incluido';
+  const claveModalidad = s.modalidad === 'mensual' ? 'servicio-mensual' : s.modalidad === 'hora' ? 'servicio-hora' : 'servicio-incluido';
   const insignia = s.opcional
-    ? `<span class="servicio__chip servicio__chip--opcional">${sumado ? 'Opcional sumado' : 'Opcional'}</span>`
-    : `<span class="servicio__chip">${etiquetaModalidad}</span>`;
+    ? `<span class="servicio__chip servicio__chip--opcional"${edT('servicio-opcional')}>${esc(t('servicio-opcional'))}${sumado ? ' · sumado' : ''}</span>`
+    : `<span class="servicio__chip"${edT(claveModalidad)}>${esc(t(claveModalidad))}</span>`;
   const boton = web && s.opcional && esAceptada
     ? (sumado ? `<span class="servicio__incluido">${ICONO_SUMADO} Incluido en la aceptación</span>` : '')
     : web && s.opcional
-    ? `<button type="button" class="servicio__sumar" data-accion="sumar" data-id="${esc(s.id)}" aria-pressed="${sumado}">${sumado ? `${ICONO_SUMADO} Sumado a la propuesta` : `${ICONO_SUMAR} Sumar a la propuesta`}</button>`
+    ? `<button type="button" class="servicio__sumar" data-accion="sumar" data-id="${esc(s.id)}" aria-pressed="${sumado}">${sumado ? `${ICONO_SUMADO} Sumado a la propuesta` : `${ICONO_SUMAR} <span${edT('servicio-sumar')}>${esc(t('servicio-sumar'))}</span>`}</button>`
     : '';
   const usaLightbox = web && lightbox;
   const mediaSrv = s.imagen
@@ -378,17 +389,17 @@ export const filasResumenHTML = (b, c, inversion = {}, sufijo = '') => {
     </dl>`;
 };
 
-export const barraClienteHTML = (c, vig, { moneda = 'USD', esAceptada = false, consultaUrl = '', que = 'propuesta', conFirma = false } = {}) => {
+export const barraClienteHTML = (c, vig, { moneda = 'USD', esAceptada = false, consultaUrl = '', que = 'propuesta', conFirma = false, t = textoPorDefecto } = {}) => {
   if (c.inicial.base <= 0 && c.mensual.base <= 0) return '';
   let etiqueta;
   let monto;
   let extra = '';
   if (c.inicial.base > 0) {
-    etiqueta = c.mensual.base > 0 ? 'Inversión inicial' : 'Inversión total';
+    etiqueta = esc(t(c.mensual.base > 0 ? 'inversion-inicial' : 'inversion-total'));
     monto = dinero(c.inicial.total, moneda);
     if (c.mensual.base > 0) extra = `+ ${dinero(c.mensual.total, moneda)} por mes`;
   } else {
-    etiqueta = 'Servicio mensual';
+    etiqueta = esc(t('inversion-mensual'));
     monto = dinero(c.mensual.total, moneda);
     extra = 'por mes';
   }
@@ -537,7 +548,8 @@ export const firmaAceptadaHTML = (aceptacion, { presupuesto = false } = {}) => {
 
 // Cierre del link: aceptada (con la firma y los datos de pago que entregó el servidor),
 // vencida o la invitación a aceptar. Los textos del diálogo, en textoBotonConfirmar.
-export const cierrePropuestaHTML = (vig, { compartida = null, nombreEmisor = '', consultaUrl = '', tipo = 'propuesta', conMp = false, pago = null, conFirma = false } = {}) => {
+// titulo / atributoTitulo: el «¿Avanzamos?» propio del dueño (secciones.textos['cierre-titulo']).
+export const cierrePropuestaHTML = (vig, { compartida = null, nombreEmisor = '', consultaUrl = '', tipo = 'propuesta', conMp = false, pago = null, conFirma = false, titulo = '¿Avanzamos?', atributoTitulo = '' } = {}) => {
   const esAceptada = !!compartida?.aceptacion;
   const que = tipo === 'presupuesto' ? 'presupuesto' : 'propuesta';
   if (esAceptada) {
@@ -577,7 +589,7 @@ export const cierrePropuestaHTML = (vig, { compartida = null, nombreEmisor = '',
     : `<button type="button" class="cierre__otra" data-accion="pedir-cambio">¿Tenés alguna duda o querés ajustar algo? Escribinos</button>`;
   return `
     <div class="cierre">
-      <p class="cierre__titulo">¿Avanzamos?</p>
+      <p class="cierre__titulo"${atributoTitulo}>${esc(titulo || '¿Avanzamos?')}</p>
       <p class="cierre__texto">Revisá los ítems elegidos y confirmá tu aceptación en pantalla. ${quien} recibe tu constancia al instante.</p>
       <div class="cierre__acciones">
         <button type="button" class="boton boton--primario boton--grande" data-accion="aceptar">${textoBotonAceptar(que, conFirma)}</button>
@@ -821,6 +833,14 @@ export const generarPropuestaHTML = (
   const consultaUrl = armarEnlaceWhatsApp(msgConsulta, e) || armarEnlaceEmail(`Consulta sobre ${titProp}`, msgConsulta, e);
   const destinatario = cl.empresa.trim() || cl.nombre.trim();
 
+  // Secciones: orden, ocultas, títulos y textos propios del dueño (src/secciones.js). En el
+  // editor, cada título y cada texto fijo se toca para cambiarlo.
+  const sec = s.secciones || {};
+  const t = clave => textoDe(sec, TEXTOS_PROPUESTA, clave);
+  const edT = clave => ed(`secciones.textos.${clave}`);
+  const tx = clave => `<span${edT(clave)}>${esc(t(clave))}</span>`;
+  const titulo = (id, porDefecto) => tituloDeSeccion(sec, id, porDefecto);
+
   const marca = e.logo
     ? `<img class="portada__logo"${ed('paso:Tus datos')} src="${esc(e.logo)}" alt="${esc(e.nombre || 'Logo')}">`
     : `<span class="portada__marca"${ed('emisor.nombre')}>${e.nombre.trim() ? esc(e.nombre) : vacioHTML('Tu marca')}</span>`;
@@ -828,15 +848,15 @@ export const generarPropuestaHTML = (
   const meta = [];
   if (cl.nombre.trim() || cl.empresa.trim()) {
     const sec = [cl.cargo.trim(), cl.empresa.trim() && cl.nombre.trim() ? cl.empresa.trim() : ''].filter(Boolean).join(', ');
-    meta.push(['Preparada para', `${esc(cl.nombre.trim() || cl.empresa.trim())}${sec ? `<span>${esc(sec)}</span>` : ''}`, 'paso:Cliente']);
+    meta.push([tx('portada-preparadaPara'), `${esc(cl.nombre.trim() || cl.empresa.trim())}${sec ? `<span>${esc(sec)}</span>` : ''}`, 'paso:Cliente']);
   }
-  if (e.nombre.trim()) meta.push(['Preparada por', `${esc(e.nombre)}${e.rol.trim() ? `<span>${esc(e.rol)}</span>` : ''}`, 'paso:Tus datos']);
-  if (vig.fecha) meta.push(['Fecha', esc(fechaLarga(vig.fecha)), 'propuesta.fecha']);
+  if (e.nombre.trim()) meta.push([tx('portada-preparadaPor'), `${esc(e.nombre)}${e.rol.trim() ? `<span>${esc(e.rol)}</span>` : ''}`, 'paso:Tus datos']);
+  if (vig.fecha) meta.push([tx('portada-fecha'), esc(fechaLarga(vig.fecha)), 'propuesta.fecha']);
   if (vig.vence) {
     if (web && vig.vencida) meta.push(['Venció el', esc(fechaLarga(vig.vence)), 'propuesta.validez']);
     else {
       const urgente = web && vig.restantes !== null && vig.restantes <= 30 ? `<span class="portada__urgente">${textoRestantes(vig.restantes)}</span>` : '';
-      meta.push(['Válida hasta', `${esc(fechaLarga(vig.vence))}${urgente}`, 'propuesta.validez']);
+      meta.push([tx('portada-validaHasta'), `${esc(fechaLarga(vig.vence))}${urgente}`, 'propuesta.validez']);
     }
   }
 
@@ -860,7 +880,7 @@ export const generarPropuestaHTML = (
         ${p.numero.trim() ? `<p class="portada__numero"${ed('propuesta.numero')}>${esc(/^propuesta\b/i.test(p.numero.trim()) ? p.numero.trim() : `Propuesta ${p.numero.trim()}`)}</p>` : ''}
       </div>
       <div class="portada__centro">
-        <p class="portada__para"><span class="portada__para-chip"${ed(cl.empresa.trim() ? 'cliente.empresa' : 'cliente.nombre')}>${destinatario ? `Propuesta para ${esc(destinatario)}` : 'Propuesta comercial'}</span></p>
+        <p class="portada__para"><span class="portada__para-chip"${ed(cl.empresa.trim() ? 'cliente.empresa' : 'cliente.nombre')}>${destinatario ? `${tx('portada-para')} ${esc(destinatario)}` : 'Propuesta comercial'}</span></p>
         <h1 class="portada__titulo"${ed('propuesta.titulo')}>${p.titulo.trim() ? esc(p.titulo) : vacioHTML('Título de la propuesta')}</h1>
         <hr class="portada__regla">
       </div>
@@ -872,9 +892,10 @@ export const generarPropuestaHTML = (
   if (e.presentacion.trim() || e.foto || e.instagram?.trim() || e.linkedin?.trim() || e.behance?.trim()) {
     bloques.push({
       id: 'sec-prop-sobre',
+      seccion: 'sobre',
       nav: 'Sobre mí',
       editar: 'emisor.presentacion',
-      titulo: e.nombre.trim() ? `Sobre ${e.nombre.trim()}` : 'Quién presenta esta propuesta',
+      titulo: titulo('sobre', e.nombre.trim() ? `Sobre ${e.nombre.trim()}` : 'Quién presenta esta propuesta'),
       html: sobreMiBloqueHTML(e, [], web, usaLightbox)
     });
   }
@@ -889,9 +910,10 @@ export const generarPropuestaHTML = (
     if (htmlPf) {
       bloques.push({
         id: 'sec-prop-casos',
+        seccion: 'casos',
         nav: 'Casos',
         editar: 'opciones.portafolioId',
-        titulo: pfAdjunto.titulo?.trim() || 'Trabajos y casos destacados',
+        titulo: titulo('casos', pfAdjunto.titulo?.trim() || 'Trabajos y casos destacados'),
         html: htmlPf
       });
     }
@@ -901,16 +923,19 @@ export const generarPropuestaHTML = (
   if (videoProp) {
     bloques.push({
       id: 'sec-prop-video',
+      seccion: 'video',
+      claveTitulo: 'video.titulo',
       nav: 'Video',
       editar: 'video.titulo',
-      titulo: s.video.titulo.trim() || 'Te lo cuento en video',
+      titulo: titulo('video', s.video.titulo.trim() || 'Te lo cuento en video'),
       html: videoProp
     });
   }
 
   if (s.contexto.trim()) {
     bloques.push({
-      titulo: 'El punto de partida',
+      seccion: 'contexto',
+      titulo: titulo('contexto', 'El punto de partida'),
       editar: 'contexto',
       html: `<div class="contexto-bloque">${parrafos(s.contexto)}</div>`
     });
@@ -919,7 +944,8 @@ export const generarPropuestaHTML = (
   const objetivos = s.objetivos.filter(o => o.texto.trim());
   if (objetivos.length) {
     bloques.push({
-      titulo: 'Qué queremos lograr',
+      seccion: 'objetivos',
+      titulo: titulo('objetivos', 'Qué queremos lograr'),
       editar: 'lista:objetivos',
       html: `<ul class="doc-lista objetivos-lista">${objetivos.map((o, i) => `
         <li class="objetivo-item"${ed(`objetivos:${s.objetivos.indexOf(o)}:texto`)}>
@@ -931,7 +957,7 @@ export const generarPropuestaHTML = (
 
   const incluidos = s.servicios.filter(x => !x.opcional && servicioConContenido(x));
   const opcionales = s.servicios.filter(x => x.opcional && servicioConContenido(x));
-  const srvOpts = x => ({ seleccion, esAceptada, lightbox: usaLightbox, ed, indice: s.servicios.indexOf(x) });
+  const srvOpts = x => ({ seleccion, esAceptada, lightbox: usaLightbox, ed, indice: s.servicios.indexOf(x), t, edT });
   if (incluidos.length || opcionales.length) {
     let html = `<div class="servicios-grilla">${incluidos.map(x => servicioHTML(x, m, web, srvOpts(x))).join('')}</div>`;
     if (opcionales.length) {
@@ -941,22 +967,23 @@ export const generarPropuestaHTML = (
       html += `
         <div class="doc-grupo">
           <div class="doc-grupo__cabecera">
-            <h3 class="doc-subtitulo">Para sumar, si querés</h3>
-            <span class="doc-grupo__badge">Interactivo</span>
+            <h3 class="doc-subtitulo"${edT('servicios-opcionales')}>${esc(t('servicios-opcionales'))}</h3>
+            <span class="doc-grupo__badge"${edT('servicios-interactivo')}>${esc(t('servicios-interactivo'))}</span>
           </div>
-          <p class="doc-nota">${nota}</p>
+          <p class="doc-nota"${edT('servicios-nota')}>${esc(sec.textos?.['servicios-nota']?.trim() || nota)}</p>
           <div class="servicios-grilla servicios-grilla--opcionales">
             ${opcionales.map(x => servicioHTML(x, m, web, srvOpts(x))).join('')}
           </div>
         </div>`;
     }
-    bloques.push({ titulo: 'Qué incluye la propuesta', editar: 'lista:servicios', html });
+    bloques.push({ seccion: 'servicios', titulo: titulo('servicios', 'Qué incluye la propuesta'), editar: 'lista:servicios', html });
   }
 
   const etapas = s.etapas.filter(x => x.nombre.trim() || x.descripcion.trim() || x.duracion.trim());
   if (etapas.length) {
     bloques.push({
-      titulo: 'Cómo vamos a trabajar',
+      seccion: 'etapas',
+      titulo: titulo('etapas', 'Cómo vamos a trabajar'),
       editar: 'lista:etapas',
       html: `<ol class="etapas">${etapas.map((x, i) => `
         <li class="etapa"${ed(`etapas:${s.etapas.indexOf(x)}`)}>
@@ -972,8 +999,8 @@ export const generarPropuestaHTML = (
 
   if (c.inicial.base > 0 || c.mensual.base > 0) {
     const columnas = [];
-    if (c.inicial.base > 0) columnas.push(`<div class="resumen__columna"><h3 class="resumen__titulo">${c.mensual.base > 0 ? 'Inversión inicial' : 'Inversión total'}</h3>${filasResumenHTML(c.inicial, c, s.inversion)}</div>`);
-    if (c.mensual.base > 0) columnas.push(`<div class="resumen__columna"><h3 class="resumen__titulo">Servicio mensual</h3>${filasResumenHTML(c.mensual, c, s.inversion, 'por mes')}</div>`);
+    if (c.inicial.base > 0) columnas.push(`<div class="resumen__columna"><h3 class="resumen__titulo"${edT(c.mensual.base > 0 ? 'inversion-inicial' : 'inversion-total')}>${esc(t(c.mensual.base > 0 ? 'inversion-inicial' : 'inversion-total'))}</h3>${filasResumenHTML(c.inicial, c, s.inversion)}</div>`);
+    if (c.mensual.base > 0) columnas.push(`<div class="resumen__columna"><h3 class="resumen__titulo"${edT('inversion-mensual')}>${esc(t('inversion-mensual'))}</h3>${filasResumenHTML(c.mensual, c, s.inversion, 'por mes')}</div>`);
     let html = `<div class="resumen">${columnas.join('')}</div>`;
     const pagos = s.inversion.pagos.filter(x => x.concepto.trim() || numero(x.porcentaje) > 0);
     if (pagos.length && c.inicial.total > 0) {
@@ -981,7 +1008,7 @@ export const generarPropuestaHTML = (
         .filter(x => numero(x.porcentaje) > 0)
         .map((x, idx) => `<span class="pagos-barra__seg pagos-barra__seg--${(idx % 4) + 1}" style="flex:${Math.max(5, numero(x.porcentaje))}" title="${esc(x.concepto.trim() || `Pago ${idx + 1}`)}: ${cantidadTexto(numero(x.porcentaje))}%"><span>${cantidadTexto(numero(x.porcentaje))}%</span></span>`)
         .join('');
-      html += `<h3 class="doc-subtitulo">Forma de pago</h3>
+      html += `<h3 class="doc-subtitulo"${edT('inversion-pagos')}>${esc(t('inversion-pagos'))}</h3>
         ${barraSegmentos ? `<div class="pagos-barra" aria-hidden="true">${barraSegmentos}</div>` : ''}
         <table class="pagos">
           <thead><tr><th scope="col">Momento</th><th scope="col" class="pagos__num"><span class="pagos__largo">Porcentaje</span><span class="pagos__corto" aria-hidden="true">%</span></th><th scope="col" class="pagos__num">Monto</th></tr></thead>
@@ -990,16 +1017,18 @@ export const generarPropuestaHTML = (
       if (c.mensual.base > 0) html += '<p class="doc-nota">El servicio mensual se factura por mes adelantado, desde que empieza ese servicio.</p>';
     }
     html += mediosPagoHTML(s, web, esAceptada);
-    bloques.push({ titulo: 'Inversión', editar: 'paso:Inversión', html });
+    bloques.push({ seccion: 'inversion', titulo: titulo('inversion', 'Inversión'), editar: 'paso:Inversión', html });
   }
 
   const galeriaPropValida = (s.galeria || []).filter(g => g && g.imagen);
   if (galeriaPropValida.length) {
     bloques.push({
       id: 'sec-prop-galeria',
+      seccion: 'galeria',
+      claveTitulo: 'opciones.galeriaTitulo',
       nav: 'Galería',
       editar: 'paso:Galería',
-      titulo: s.opciones?.galeriaTitulo?.trim() || 'Galería visual y referencias',
+      titulo: titulo('galeria', s.opciones?.galeriaTitulo?.trim() || 'Galería visual y referencias'),
       html: galeriaSeccionHTML(galeriaPropValida, s.opciones, web)
     });
   }
@@ -1008,9 +1037,10 @@ export const generarPropuestaHTML = (
   if (testimoniosPropValidos.length) {
     bloques.push({
       id: 'sec-prop-testimonios',
+      seccion: 'testimonios',
       nav: 'Testimonios',
       editar: 'lista:testimonios',
-      titulo: 'Referencias y experiencias de clientes',
+      titulo: titulo('testimonios', 'Referencias y experiencias de clientes'),
       html: testimoniosSeccionHTML(testimoniosPropValidos, web, usaLightbox)
     });
   }
@@ -1019,16 +1049,17 @@ export const generarPropuestaHTML = (
   if (faqsPropValidas.length) {
     bloques.push({
       id: 'sec-prop-faq',
+      seccion: 'faqs',
       nav: 'Preguntas',
       editar: 'lista:faqs',
-      titulo: 'Preguntas frecuentes',
+      titulo: titulo('faqs', 'Preguntas frecuentes'),
       html: faqsSeccionHTML(faqsPropValidas, web)
     });
   }
 
   const condiciones = lineas(s.condiciones);
   if (condiciones.length) {
-    bloques.push({ id: 'sec-prop-condiciones', titulo: 'Condiciones', editar: 'condiciones', html: `<ul class="doc-lista">${condiciones.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` });
+    bloques.push({ id: 'sec-prop-condiciones', seccion: 'condiciones', titulo: titulo('condiciones', 'Condiciones'), editar: 'condiciones', html: `<ul class="doc-lista">${condiciones.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` });
   }
 
   const pasos = lineas(s.proximosPasos);
@@ -1038,7 +1069,7 @@ export const generarPropuestaHTML = (
   const firmas = !web && (s.opciones.firmas || !!firmaOnline);
   if (pasos.length || firmas || web) {
     let html = pasos.length ? `<ol class="pasos"${ed('proximosPasos')}>${pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
-    if (web) html += cierrePropuestaHTML(vig, { compartida, nombreEmisor: nombreEm, consultaUrl, conCobro: cobraPorTransferencia(s), conMp: pagaConMp(s), pago: primerPagoTexto(s, c), conFirma: pideFirma(s) });
+    if (web) html += cierrePropuestaHTML(vig, { compartida, nombreEmisor: nombreEm, consultaUrl, conCobro: cobraPorTransferencia(s), conMp: pagaConMp(s), pago: primerPagoTexto(s, c), conFirma: pideFirma(s), titulo: t('cierre-titulo'), atributoTitulo: edT('cierre-titulo') });
     if (firmas) {
       const quienCliente = cl.nombre.trim() || cl.empresa.trim() || 'Cliente';
       const quienEmisor = e.nombre.trim() || 'Responsable de la propuesta';
@@ -1050,7 +1081,7 @@ export const generarPropuestaHTML = (
           ${emisor}
         </div>`;
     }
-    bloques.push({ editar: 'paso:Cierre', titulo: pasos.length ? 'Próximos pasos' : (web ? 'Siguiente paso' : 'Aceptación'), html });
+    bloques.push({ seccion: 'cierre', editar: 'paso:Cierre', titulo: titulo('cierre', pasos.length ? 'Próximos pasos' : (web ? 'Siguiente paso' : 'Aceptación')), html });
   }
 
   const contactos = [];
@@ -1070,11 +1101,16 @@ export const generarPropuestaHTML = (
 
   const aviso = web && vig.vencida ? `<p class="doc-aviso">Esta propuesta venció el ${esc(fechaLarga(vig.vence))}. Los valores pueden haber cambiado.</p>` : '';
 
-  const navLandingProp = web && s.opciones?.barraNav && bloques.length > 1
+  // El orden que eligió el dueño, sin las secciones que ocultó. Con un título propio, la
+  // barra de navegación lo usa también.
+  const ordenados = ordenarBloques(bloques, SECCIONES_PROPUESTA, sec);
+  const navDe = b => (b.seccion && sec.titulos?.[b.seccion]?.trim() ? b.titulo : b.nav || b.titulo);
+
+  const navLandingProp = web && s.opciones?.barraNav && ordenados.length > 1
     ? `<nav class="doc-nav" aria-label="Secciones de la propuesta">
         <a class="doc-nav__marca" href="#sec-prop-inicio" data-scroll-interno>${esc(e.nombre.trim() || 'Propuesta')}</a>
         <ul class="doc-nav__links">
-          ${bloques.map((b, i) => `<li><a class="doc-nav__link" href="#${esc(b.id || `sec-prop-${i + 1}`)}" data-scroll-interno>${esc(b.nav || b.titulo)}</a></li>`).join('')}
+          ${ordenados.map((b, i) => `<li><a class="doc-nav__link" href="#${esc(b.id || `sec-prop-${i + 1}`)}" data-scroll-interno>${esc(navDe(b))}</a></li>`).join('')}
         </ul>
       </nav>`
     : '';
@@ -1082,16 +1118,16 @@ export const generarPropuestaHTML = (
   const cuerpo = `
     <div class="cuerpo">
       ${aviso}
-      ${bloques.length ? bloques.map((b, i) => `
-        <section class="bloque" id="${esc(b.id || `sec-prop-${i + 1}`)}"${ed(b.editar)}>
+      ${ordenados.length ? ordenados.map((b, i) => `
+        <section class="bloque" id="${esc(b.id || `sec-prop-${i + 1}`)}"${b.seccion ? ` data-seccion="${esc(b.seccion)}"` : ''}${ed(b.editar)}>
           <span class="bloque__num" aria-hidden="true">${i + 1}</span>
           <div class="bloque__contenido">
-            <h2 class="bloque__titulo">${esc(b.titulo)}</h2>
+            <h2 class="bloque__titulo"${b.seccion ? ed(b.claveTitulo || `secciones.titulos.${b.seccion}`) : ''}>${esc(b.titulo)}</h2>
             ${b.html}
           </div>
         </section>`).join('') : '<p class="doc-nota">Completá las secciones del editor para armar el cuerpo de la propuesta.</p>'}
       ${pie}
     </div>`;
 
-  return portada + navLandingProp + cuerpo + (web ? barraClienteHTML(c, vig, { moneda: m, esAceptada, consultaUrl, conFirma: pideFirma(s) }) : '');
+  return portada + navLandingProp + cuerpo + (web ? barraClienteHTML(c, vig, { moneda: m, esAceptada, consultaUrl, conFirma: pideFirma(s), t }) : '');
 };

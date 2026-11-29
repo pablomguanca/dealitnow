@@ -1,6 +1,7 @@
 // Paso 1 del editor: datos de identidad del emisor, logo, foto de perfil, redes y vinculación de portfolio.
 
 import { FOTO_PORTADA, ENCUADRES_IMAGEN } from '../../modelo.js';
+import { CamposSeccion } from './CamposSeccion.jsx';
 
 export function SenderStep() {
   return (
@@ -36,6 +37,8 @@ export function SenderStep() {
             <span className="campo__etiqueta">Presentación breve</span>
             <textarea className="control" rows="4" data-campo="emisor.presentacion" placeholder="Contale a tu cliente quién sos, cómo trabajás y por qué sos la persona indicada para este proyecto."></textarea>
           </label>
+          <CamposSeccion seccion="sobre" titulo="Sección «Sobre mí» en el documento" />
+          <CamposSeccion portafolio seccion="sobre" titulo="Sección «Sobre mí» en tu página" textos={['sobre-etiqueta']} />
           <div className="campo">
             <span className="campo__etiqueta">Logo (opcional)</span>
             <div className="logo">
@@ -140,6 +143,7 @@ export function SenderStep() {
               <span id="portafolio-aviso-texto"></span>
               <button type="button" className="boton boton--texto boton--chico" id="portafolio-aviso-boton" data-accion="actualizar-portafolio-propuesta">Traer los cambios</button>
             </div>
+            <CamposSeccion seccion="casos" titulo="Sección del portfolio en la propuesta" />
             <div className="pf-elegir" id="portafolio-proyectos" hidden></div>
             <div className="pf-extra" id="portafolio-extra" hidden>
               <label className="campo campo--ancho">

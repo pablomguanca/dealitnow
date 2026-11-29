@@ -1,6 +1,8 @@
 // Pasos 2 a 4 del editor de portfolios y páginas web: portada Hero, casos/proyectos, servicios web, galería, testimonios, FAQs y cierre.
 
 import { FOTO_PORTADA, ENCUADRES_IMAGEN } from '../../modelo.js';
+import { CamposSeccion } from './CamposSeccion.jsx';
+import { PasoOrden } from './PasoOrden.jsx';
 
 export function PortfolioSteps() {
   return (
@@ -95,6 +97,7 @@ export function PortfolioSteps() {
               </span>
               <input className="rango-input" type="range" min="10" max="85" step="5" data-campo-pf="portafolio.opacidadPortada" data-tipo="numero" />
             </label>
+            <CamposSeccion portafolio titulo="Textos de la portada" textos={['hero-verProyectos']} />
           </div>
         </details>
 
@@ -106,6 +109,7 @@ export function PortfolioSteps() {
           </summary>
           <div className="paso__contenido">
             <p className="paso__nota">Podés cargar foto principal y sumar fotos adicionales por proyecto (para abrir en pantalla completa), elegir la proporción de recorte o usar portadas tipográficas automáticas.</p>
+            <CamposSeccion portafolio seccion="proyectos" />
             <div className="lista" data-lista-pf="proyectos" data-vacio="Todavía no agregaste proyectos a tu página."></div>
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="proyectos">Agregar proyecto o caso</button>
           </div>
@@ -147,6 +151,7 @@ export function PortfolioSteps() {
                 </select>
               </label>
             </div>
+            <CamposSeccion portafolio seccion="galeria" conTitulo={false} />
             <div className="lista" data-lista-pf="galeria" data-vacio="Todavía no subiste fotos a la galería libre."></div>
             <div className="acciones-galeria">
               <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="galeria">+ Agregar foto</button>
@@ -170,6 +175,7 @@ export function PortfolioSteps() {
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="especialidades">Agregar especialidad</button>
 
             <h3 className="separador-campos">Video (opcional)</h3>
+            <CamposSeccion portafolio seccion="video" conTitulo={false} />
             <div className="campo-video" data-video-editor>
               <p className="campo__ayuda campo-video__intro">Contale un poco más a tu cliente con un video: quién sos, cómo trabajás o un mensaje para este proyecto. Un video corto (1 a 3 minutos) suele funcionar mejor.</p>
               <label className="campo">
@@ -192,14 +198,17 @@ export function PortfolioSteps() {
               <span className="campo__etiqueta">Título de la sección de servicios</span>
               <input className="control" type="text" data-campo-pf="opciones.serviciosTitulo" placeholder="Ej.: Servicios y soluciones" />
             </label>
+            <CamposSeccion portafolio seccion="servicios" conTitulo={false} />
             <div className="lista" data-lista-pf="serviciosWeb" data-vacio="Mostrá qué servicios o paquetes ofrecés en tu página web."></div>
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="serviciosWeb">Agregar servicio o pack</button>
 
             <h3 className="separador-campos">Testimonios de clientes (opcional)</h3>
+            <CamposSeccion portafolio seccion="testimonios" />
             <div className="lista" data-lista-pf="testimonios" data-vacio="Sumá reseñas reales con foto o avatar de tus clientes."></div>
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="testimonios">Agregar testimonio</button>
 
             <h3 className="separador-campos">Preguntas frecuentes — FAQ (opcional)</h3>
+            <CamposSeccion portafolio seccion="faqs" />
             <div className="lista" data-lista-pf="faqs" data-vacio="Respondé las preguntas más comunes antes de que te escriban."></div>
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="faqs">Agregar pregunta frecuente</button>
           </div>
@@ -217,6 +226,7 @@ export function PortfolioSteps() {
                 <span className="campo__etiqueta">Texto del botón principal (Contactar / Contratar)</span>
                 <input className="control" type="text" data-campo-pf="portafolio.ctaTexto" placeholder="Ej.: Contactar / Contratar / Pedir presupuesto" />
               </label>
+              <CamposSeccion portafolio titulo="Textos del contacto" textos={['contacto-etiqueta']} />
               <label className="campo campo--ancho">
                 <span className="campo__etiqueta">Título del bloque de cierre</span>
                 <input className="control" type="text" data-campo-pf="portafolio.cierreTitulo" placeholder="Ej.: ¿Trabajamos juntos en tu próximo proyecto?" />
@@ -240,6 +250,8 @@ export function PortfolioSteps() {
             </div>
           </div>
         </details>
+
+        <PasoOrden portafolio numero="7" />
       </div>
   );
 }

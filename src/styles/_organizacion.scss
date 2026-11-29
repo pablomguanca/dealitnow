@@ -533,20 +533,96 @@ body.vista-previa-completa {
   display: none;
 }
 
-/* ---------- Link: la barra del total se fija abajo recién cuando el cliente decide ---------- */
-// La maneja controlador/barra-cliente.js. Sin la clase queda al final del documento.
+/* ---------- Link: pastilla flotante del total, recién desde el total ---------- */
+// La maneja controlador/barra-cliente.js. En las propuestas no se ve hasta que el cliente
+// llega a la fila del total; de ahí queda fija abajo, como una pastilla oscura centrada con
+// el total y el botón para aceptar. Los portfolios siguen con su barra al final.
 
-.barra-cliente--fija {
-  position: sticky;
-  bottom: 0;
-  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.16);
-  animation: barra-fija-entra 0.35s var(--ease-out-expo) both;
+.doc:not(.doc--portafolio) > .barra-cliente {
+  display: none;
 }
 
-@keyframes barra-fija-entra {
+.doc:not(.doc--portafolio) > .barra-cliente.barra-cliente--fija {
+  position: sticky;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  width: min(34rem, calc(100% - 1.5rem));
+  margin: 0 auto 1rem;
+  padding: 0.85rem 0.85rem 0.85rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.1rem;
+  background: #161616;
+  color: #fff;
+  font-family: var(--fuente-texto);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18);
+  animation: pastilla-entra 0.4s var(--ease-out-expo) both;
+
+  .barra-cliente__etiqueta {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.78rem;
+  }
+
+  .barra-cliente__monto {
+    color: #fff;
+    font-family: var(--fuente-texto);
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .barra-cliente__extra {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.78rem;
+  }
+
+  .boton,
+  .boton--primario {
+    flex-shrink: 0;
+    min-height: 2.9rem;
+    padding: 0.7rem 1.25rem;
+    border: 0;
+    border-radius: 0.8rem;
+    background: #fff;
+    color: #111;
+    font-weight: 600;
+    box-shadow: none;
+
+    &:hover {
+      background: #ececec;
+      color: #111;
+    }
+  }
+
+  .barra-cliente__aceptada {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+}
+
+@keyframes pastilla-entra {
   from {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translateY(1.25rem) scale(0.97);
+  }
+}
+
+@container (max-width: 520px) {
+  .doc:not(.doc--portafolio) > .barra-cliente.barra-cliente--fija {
+    gap: 0.75rem;
+    padding: 0.7rem 0.7rem 0.7rem 1rem;
+
+    .barra-cliente__monto {
+      font-size: 1.12rem;
+    }
+
+    .boton {
+      padding: 0.65rem 0.95rem;
+      font-size: 0.88rem;
+    }
   }
 }
 
@@ -554,4 +630,232 @@ body.vista-previa-completa {
   .barra-cliente--fija {
     animation: none;
   }
+}
+
+/* ---------- Editor: paso «Orden y textos» (controlador/secciones.js) ---------- */
+
+.orden__ayuda {
+  margin: 0 0 0.9rem;
+}
+
+.orden-secciones {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.orden-seccion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--superficie-borde);
+  border-radius: var(--radio-m);
+  background: var(--superficie);
+  transition: opacity var(--transicion), border-color var(--transicion);
+
+  &--oculta,
+  &--vacia {
+    .orden-seccion__campo .control {
+      color: var(--marfil-apagado);
+    }
+  }
+
+  &--oculta {
+    border-style: dashed;
+    opacity: 0.7;
+  }
+
+  &__mover {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  &__boton {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.55rem;
+    padding: 0;
+    border: 1px solid var(--superficie-borde);
+    border-radius: var(--radio-s);
+    background: none;
+    color: var(--marfil);
+    cursor: pointer;
+    transition: background-color var(--transicion), color var(--transicion);
+
+    &:hover:not(:disabled) {
+      background: var(--dorado-fondo);
+      color: var(--dorado-claro);
+    }
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    svg {
+      width: 0.9rem;
+      height: 0.9rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: var(--icono-trazo);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  &__ojo {
+    width: 2.2rem;
+    height: 2.2rem;
+
+    &[aria-pressed="true"] {
+      color: var(--marfil-apagado);
+    }
+  }
+
+  &__fija {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    color: var(--marfil-tenue);
+
+    svg {
+      width: 0.85rem;
+      height: 0.85rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: var(--icono-trazo);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .orden-seccion__mover .orden-seccion__fija {
+    width: 1.9rem;
+  }
+
+  &__campo {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+
+    .control {
+      padding-block: 0.45rem;
+    }
+  }
+
+  &__nombre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    color: var(--marfil-apagado);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__estado {
+    color: var(--marfil-tenue);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+.orden-textos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem 0.9rem;
+}
+
+/* ---------- Editor: recuadro «Así se ve en el documento» de cada paso (CamposSeccion.jsx) ---------- */
+
+// Cada editor muestra solo sus recuadros (el paso «Tus datos» es compartido).
+body.editando-portafolio .campos-seccion[data-modo="propuesta"],
+body:not(.editando-portafolio) .campos-seccion[data-modo="portafolio"] {
+  display: none;
+}
+
+.campos-seccion {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0 0 1rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+  border: 1px dashed var(--superficie-borde);
+  border-radius: var(--radio-m);
+  background: color-mix(in srgb, var(--superficie) 55%, transparent);
+
+  &__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  &__titulo {
+    color: var(--marfil-apagado);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__mostrar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--marfil);
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    input {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--dorado);
+    }
+  }
+
+  &__campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+    gap: 0.6rem 0.8rem;
+
+    .campo {
+      margin: 0;
+    }
+  }
+
+  &__ancho {
+    grid-column: 1 / -1;
+  }
+
+  // Con la sección oculta, sus campos se ven apagados (siguen editables).
+  &:has([data-mostrar-seccion]:not(:checked)) .campos-seccion__campos {
+    opacity: 0.55;
+  }
+}
+
+.orden-seccion__titulo {
+  display: block;
+  overflow: hidden;
+  color: var(--marfil);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.orden-seccion__campo {
+  padding-block: 0.2rem;
 }

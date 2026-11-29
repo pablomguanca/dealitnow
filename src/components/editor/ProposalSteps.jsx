@@ -1,5 +1,8 @@
 // Pasos 2 a 7 del editor de propuestas comerciales: cliente, contexto, servicios, etapas, galería/testimonios/FAQs, inversión y condiciones.
 
+import { PasoOrden } from './PasoOrden.jsx';
+import { CamposSeccion } from './CamposSeccion.jsx';
+
 export function ProposalSteps() {
   return (
     <div id="pasos-propuesta">
@@ -67,6 +70,7 @@ export function ProposalSteps() {
             </span>
             <input className="rango-input" type="range" min="10" max="85" step="5" data-campo="propuesta.opacidadPortada" data-tipo="numero" />
           </label>
+          <CamposSeccion titulo="Textos de la portada" textos={['portada-para', 'portada-preparadaPara', 'portada-preparadaPor', 'portada-fecha', 'portada-validaHasta']} />
         </div>
       </details>
 
@@ -77,12 +81,14 @@ export function ProposalSteps() {
           <span className="paso__desc"><span data-solo-propuesta>Qué entendiste del proyecto</span><span data-solo-presupuesto>Aparece debajo del título del presupuesto</span></span>
         </summary>
         <div className="paso__contenido">
+          <div data-solo-propuesta><CamposSeccion seccion="contexto" /></div>
           <label className="campo">
             <span className="campo__etiqueta"><span data-solo-propuesta>El punto de partida</span><span data-solo-presupuesto>Detalle (opcional)</span></span>
             <textarea className="control" rows="6" data-campo="contexto" placeholder="Resumí la situación actual de tu cliente con sus propias palabras. Dejá una línea en blanco entre párrafos."></textarea>
           </label>
           <h3 data-solo-propuesta className="separador-campos">Video (opcional)</h3>
           <div data-solo-propuesta className="campo-video" data-video-editor>
+            <CamposSeccion seccion="video" conTitulo={false} />
             <p className="campo__ayuda campo-video__intro">Contale un poco más a tu cliente con un video: quién sos, cómo trabajás o un mensaje para este proyecto. Un video corto (1 a 3 minutos) suele funcionar mejor.</p>
             <label className="campo">
               <span className="campo__etiqueta">Link del video</span>
@@ -99,6 +105,7 @@ export function ProposalSteps() {
             </label>
           </div>
           <h3 data-solo-propuesta className="separador-campos">Objetivos</h3>
+          <div data-solo-propuesta><CamposSeccion seccion="objetivos" /></div>
           <div data-solo-propuesta className="lista" data-lista="objetivos" data-vacio="Sumá lo que tu cliente quiere lograr con el proyecto."></div>
           <button data-solo-propuesta type="button" className="boton boton--agregar" data-accion="agregar" data-lista="objetivos">Agregar objetivo</button>
         </div>
@@ -112,6 +119,7 @@ export function ProposalSteps() {
         </summary>
         <div className="paso__contenido">
           <p className="paso__nota">Cargá solo lo que este proyecto necesita, cada servicio con su modalidad de cobro. Lo que marques como opcional tu cliente lo puede sumar desde el link, y el total se actualiza en el momento.</p>
+          <CamposSeccion seccion="servicios" textos={['servicio-incluido', 'servicio-mensual', 'servicio-hora', 'servicio-opcional', 'servicios-opcionales', 'servicios-interactivo', 'servicio-sumar', 'servicios-nota']} />
           <div className="lista" data-lista="servicios" data-vacio="Todavía no agregaste servicios."></div>
           <button type="button" className="boton boton--agregar" data-accion="agregar" data-lista="servicios">Agregar servicio</button>
         </div>
@@ -124,6 +132,7 @@ export function ProposalSteps() {
           <span className="paso__desc">Cómo y cuándo se trabaja</span>
         </summary>
         <div className="paso__contenido">
+          <CamposSeccion seccion="etapas" />
           <div className="lista" data-lista="etapas" data-vacio="Dividí el proyecto en etapas para que tu cliente sepa qué esperar y cuándo."></div>
           <button type="button" className="boton boton--agregar" data-accion="agregar" data-lista="etapas">Agregar etapa</button>
         </div>
@@ -136,6 +145,7 @@ export function ProposalSteps() {
           <span className="paso__desc">Moneda, ajustes y forma de pago</span>
         </summary>
         <div className="paso__contenido">
+          <CamposSeccion seccion="inversion" textos={['inversion-total', 'inversion-inicial', 'inversion-mensual', 'inversion-pagos']} />
           <div className="grilla">
             <label className="campo campo--ancho">
               <span className="campo__etiqueta">Moneda</span>
@@ -250,6 +260,7 @@ export function ProposalSteps() {
         </summary>
         <div className="paso__contenido">
           <p className="paso__nota">Transformá tu propuesta en una verdadera Landing Page visual: sumá una galería de fotos o referencias, testimonios de clientes y preguntas frecuentes.</p>
+          <CamposSeccion seccion="galeria" conTitulo={false} />
           <div className="grilla" style={{ marginBottom: '1rem' }}>
             <label className="campo campo--ancho">
               <span className="campo__etiqueta">Título de la galería de fotos</span>
@@ -284,10 +295,12 @@ export function ProposalSteps() {
           </div>
 
           <h3 className="separador-campos">Testimonios y reseñas (opcional)</h3>
+          <CamposSeccion seccion="testimonios" />
           <div className="lista" data-lista="testimonios" data-vacio="Sumá opiniones de clientes anteriores para dar confianza."></div>
           <button type="button" className="boton boton--agregar" data-accion="agregar" data-lista="testimonios">Agregar testimonio</button>
 
           <h3 className="separador-campos">Preguntas frecuentes — FAQ (opcional)</h3>
+          <CamposSeccion seccion="faqs" />
           <div className="lista" data-lista="faqs" data-vacio="Respondé de antemano las dudas habituales de tus clientes."></div>
           <button type="button" className="boton boton--agregar" data-accion="agregar" data-lista="faqs">Agregar pregunta frecuente</button>
 
@@ -312,6 +325,7 @@ export function ProposalSteps() {
           <span className="paso__desc"><span data-solo-propuesta>Condiciones y próximos pasos</span><span data-solo-presupuesto>Condiciones y firmas</span></span>
         </summary>
         <div className="paso__contenido grilla">
+          <CamposSeccion seccion="condiciones" />
           <label className="campo campo--ancho">
             <span className="campo__etiqueta">Condiciones, una por línea</span>
             <textarea className="control" rows="6" data-campo="condiciones" placeholder="Ej.: Incluye dos rondas de cambios por entrega."></textarea>
@@ -320,6 +334,7 @@ export function ProposalSteps() {
             <span className="campo__etiqueta">Próximos pasos, uno por línea</span>
             <textarea className="control" rows="4" data-campo="proximosPasos" placeholder="Ej.: Aceptar la propuesta y abonar el primer pago."></textarea>
           </label>
+          <div data-solo-propuesta className="campo--ancho"><CamposSeccion seccion="cierre" textos={['cierre-titulo']} /></div>
           <label className="casilla campo--ancho">
             <input type="checkbox" data-campo="opciones.firmas" />
             <span>Agregar espacio para firmas en el PDF</span>
@@ -334,6 +349,8 @@ export function ProposalSteps() {
           </label>
         </div>
       </details>
+
+      <PasoOrden numero="10" />
       </div>
   );
 }

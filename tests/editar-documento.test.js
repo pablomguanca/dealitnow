@@ -185,7 +185,7 @@ describe('foto de portada del portfolio', () => {
     const d = conFoto({ ajusteFotoSobre: 'entera', mascaraFotoSobre: 'arco', tamanoFotoSobre: 'chica', zoomFotoSobre: 180 });
     d.emisor.foto = 'data:image/png;base64,BB';
     const html = generarPortafolioHTML(d);
-    expect(html).toMatch(/<section class="pf-sec pf-sobre" id="sec-sobre-mi" data-tamano="chica">/);
+    expect(html).toMatch(/<section class="pf-sec pf-sobre" id="sec-sobre-mi" data-tamano="chica"[^>]*>/);
     expect(html).toMatch(/<figure class="pf-sobre__foto" data-forma="auto" data-ajuste="entera" data-mascara="arco"[^>]*--pf-foto-zoom:1"/);
     expect(normalizarPortafolio({ portafolio: { zoomFotoSobre: 5 } }).portafolio.zoomFotoSobre).toBe(100);
   });

@@ -25,6 +25,7 @@ import { instalarSubidas } from './subidas.js';
 import { instalarVersiones } from './versiones.js';
 import { instalarDocumento } from './documento.js';
 import { instalarVistaPrevia } from './vista-previa.js';
+import { instalarSecciones } from './secciones.js';
 import { instalarCompartir } from './compartir.js';
 import { instalarAceptar } from './aceptar.js';
 import { instalarPropuestas } from './propuestas.js';
@@ -68,6 +69,7 @@ export const inicializarControladorDealit = () => {
   instalarGestos();
   instalarVista();
   instalarVistaPrevia();
+  instalarSecciones();
   instalarVideos();
   instalarAcciones();
   instalarPropuestas();
