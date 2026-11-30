@@ -173,7 +173,21 @@ export const sobreMiBloqueHTML = (e = {}, especialidades = [], web = true, light
 
 // editar (opcional, en las cuatro de abajo): arma el atributo de edición de cada ítem, para
 // tocar el documento en el editor del portfolio: editar(item) o editar(item, 'campo').
-export const galeriaSeccionHTML = (fotos = [], opciones = {}, web = true, { editar = () => '' } = {}) => {
+// Carruseles sin la barra de scroll del sistema (en Windows se ve con flechitas): flechas
+// propias y, si se pide, un punto por foto. La pista es el hijo con data-carrusel-pista;
+// lo maneja controlador/carrusel.js.
+const FLECHA_CARRUSEL = (dir, etiqueta, clase = 'proyecto-carrusel__flecha') => `<button type="button" class="${clase}" data-carrusel-mover="${dir}" aria-label="${etiqueta}"${dir < 0 ? ' disabled' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${dir < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5'}"/></svg></button>`;
+
+const carruselHTML = (pista, total) => `<div class="proyecto-carrusel" data-carrusel>
+    ${pista}
+    <div class="proyecto-carrusel__controles">
+      ${FLECHA_CARRUSEL(-1, 'Foto anterior')}
+      <div class="proyecto-carrusel__puntos">${Array.from({ length: total }, (_, i) => `<button type="button" class="proyecto-carrusel__punto" data-carrusel-ir="${i}" aria-label="Foto ${i + 1} de ${total}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+      ${FLECHA_CARRUSEL(1, 'Foto siguiente')}
+    </div>
+  </div>`;
+
+export const galeriaSeccionHTML =(fotos = [], opciones = {}, web = true, { editar = () => '' } = {}) => {
   const validas = (fotos || []).filter(g => g && g.imagen);
   if (!validas.length) return '';
   const layout = LAYOUTS_GALERIA[opciones.galeriaLayout] ? opciones.galeriaLayout : 'bento';
@@ -196,7 +210,8 @@ export const galeriaSeccionHTML = (fotos = [], opciones = {}, web = true, { edit
           </figcaption>` : ''}
       </figure>`;
   }).join('');
-  return `${sub}<div class="galeria-web galeria-web--${esc(layout)}">${items}</div>`;
+  const grilla = `<div class="galeria-web galeria-web--${esc(layout)}"${layout === 'carrusel' ? ' data-carrusel-pista' : ''}>${items}</div>`;
+  return `${sub}${layout === 'carrusel' && validas.length > 1 ? carruselHTML(grilla, validas.length) : grilla}`;
 };
 
 export const testimoniosSeccionHTML = (lista = [], web = true, lightbox = true, { editar = () => '' } = {}) => {
@@ -258,14 +273,7 @@ export const proyectoMediaHTML = (p, idx, web, lightbox = true) => {
   // El carrusel no muestra la barra de scroll del sistema (en Windows se ve con
   // flechitas): lleva sus propias flechas y un punto por foto (controlador/carrusel.js).
   const fotosVisibles = variasVisibles && disposicion === 'carrusel'
-    ? `<div class="proyecto-carrusel" data-carrusel>
-        ${fotosGrilla}
-        <div class="proyecto-carrusel__controles">
-          <button type="button" class="proyecto-carrusel__flecha" data-carrusel-mover="-1" aria-label="Foto anterior" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
-          <div class="proyecto-carrusel__puntos">${todasLasFotos.map((_, i) => `<button type="button" class="proyecto-carrusel__punto" data-carrusel-ir="${i}" aria-label="Foto ${i + 1} de ${todasLasFotos.length}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
-          <button type="button" class="proyecto-carrusel__flecha" data-carrusel-mover="1" aria-label="Foto siguiente"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
-        </div>
-      </div>`
+    ? carruselHTML(fotosGrilla, todasLasFotos.length)
     : fotosGrilla;
 
   const media = fotosVisibles || (imagenPrincipal
@@ -281,11 +289,17 @@ export const proyectoMediaHTML = (p, idx, web, lightbox = true) => {
         <span class="proyecto-card__arte-titular">${esc(p.titulo.trim() || 'Proyecto destacado')}</span>
       </div>`);
 
+  // Tira de miniaturas: sin barra de scroll; si no entran, flechas a los costados que
+  // pasan de a una pantalla (data-carrusel-paginas) y aparecen al pasar el mouse.
   const tiraExtras = extras.length && !variasVisibles
-    ? `<div class="proyecto-card__tira">${extras.map((imgUrl, iEx) => `
+    ? `<div class="proyecto-tira" data-carrusel data-carrusel-paginas>
+        ${FLECHA_CARRUSEL(-1, 'Miniaturas anteriores', 'proyecto-tira__flecha proyecto-tira__flecha--antes')}
+        <div class="proyecto-card__tira" data-carrusel-pista>${extras.map((imgUrl, iEx) => `
         <button type="button" class="proyecto-card__mini"${usaLb ? ` data-lightbox-src="${esc(imgUrl)}" data-lightbox-caption="${esc(capBase ? `${capBase} (${iEx + 2}/${todasLasFotos.length})` : '')}" data-lightbox-group="${esc(grupoLb)}"` : ''} aria-label="Ver foto ${iEx + 2} de ${esc(p.titulo || 'proyecto')}">
           <img src="${esc(imgUrl)}" alt="" style="object-position:${esc(encuadre)}">
-        </button>`).join('')}</div>`
+        </button>`).join('')}</div>
+        ${FLECHA_CARRUSEL(1, 'Más miniaturas', 'proyecto-tira__flecha proyecto-tira__flecha--despues')}
+      </div>`
     : '';
 
   return { media, tiraExtras, imagenPrincipal };

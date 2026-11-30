@@ -34,8 +34,12 @@ const pintar = carrusel => {
     else punto.removeAttribute('aria-current');
   });
   const [antes, despues] = carrusel.querySelectorAll('[data-carrusel-mover]');
-  if (antes) antes.disabled = actual <= 0;
-  if (despues) despues.disabled = actual >= total - 1;
+  // En una tira de a pantallas, las flechas dependen de si queda algo a cada lado.
+  const paginas = carrusel.hasAttribute('data-carrusel-paginas');
+  const alInicio = pista.scrollLeft <= 2;
+  const alFinal = pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - 2;
+  if (antes) antes.disabled = paginas ? alInicio : actual <= 0;
+  if (despues) despues.disabled = paginas ? alFinal : actual >= total - 1;
 };
 
 const irA = (carrusel, indice) => {
@@ -63,6 +67,10 @@ export const instalarCarruseles = () => {
     ev.preventDefault();
     const pista = pistaDe(carrusel);
     if (!pista) return;
+    if (carrusel.hasAttribute('data-carrusel-paginas')) {
+      pista.scrollBy({ left: Number(boton.dataset.carruselMover) * pista.clientWidth * 0.8, behavior: reducido() ? 'auto' : 'smooth' });
+      return;
+    }
     // Mientras se desliza hacia una foto, la flecha cuenta desde esa (dos toques
     // seguidos avanzan dos fotos).
     const desde = carrusel.dataset.carruselDestino !== undefined
@@ -78,6 +86,14 @@ export const instalarCarruseles = () => {
   });
   // El scroll no burbujea: se escucha en la captura. Un cuadro por vez; cuando para,
   // se olvida el destino de las flechas.
+  // Al llegar el mouse o el foco, las flechas se ponen al día (si la tira entra entera,
+  // no se ofrece ninguna).
+  const alEntrar = ev => {
+    const carrusel = ev.target.closest?.('[data-carrusel]');
+    if (carrusel && !carrusel.contains(ev.relatedTarget)) pintar(carrusel);
+  };
+  document.addEventListener('mouseover', alEntrar);
+  document.addEventListener('focusin', alEntrar);
   let pendiente = null;
   document.addEventListener('scroll', ev => {
     const carrusel = ev.target?.closest?.('[data-carrusel]');
