@@ -51,7 +51,7 @@ const TEXTOS = {
     ejemplo: 'Ej.: Reforma del baño de Javier Ruiz en Palermo. Demolición, cerámica nueva en piso y paredes, sanitarios y grifería. Unos 15 días. Mano de obra 1.200.000 pesos, materiales aparte. 50 % de seña. Ofrecele también cambiar el termotanque.',
     boton: 'Armar mi propuesta',
     voz: 'Tocá el micrófono y contá el trabajo',
-    detalle: 'O escribilo abajo. Podés corregir el texto antes de armar la propuesta.'
+    detalle: 'O escribilo. Podés corregir el texto antes de armar la propuesta.'
   },
   editar: {
     marca: 'Editar con IA',
@@ -61,7 +61,7 @@ const TEXTOS = {
     ejemplo: 'Ej.: Sumá como opcional el mantenimiento mensual a 80.000 pesos y pasá la validez a 30 días.',
     boton: 'Ver los cambios',
     voz: 'Tocá el micrófono y pedí el cambio',
-    detalle: 'O escribilo abajo. Antes de aplicar, revisás cada cambio.'
+    detalle: 'O escribilo. Antes de aplicar, revisás cada cambio.'
   }
 };
 
@@ -82,9 +82,35 @@ let reloj = null;
 let generando = false;
 let sesionNativa = null;
 
+// La pantalla completa del dictado: el texto crece con lo que se dicta (la escena hace scroll,
+// no el campo) y, mientras escucha, queda a la vista la última frase.
+const ajustarTexto = () => {
+  const campo = $('#ia-texto');
+  if (!campo) return;
+  campo.style.height = 'auto';
+  campo.style.height = `${campo.scrollHeight}px`;
+  $('#dialogo-ia').classList.toggle('ia-inmersiva--con-texto', !!campo.value.trim());
+  if (escuchando) {
+    const escena = $('#ia-escena');
+    escena.scrollTop = escena.scrollHeight;
+  }
+};
+
+// Con el teclado abierto, la pantalla se achica a lo que se ve (en Android y en iPhone el
+// teclado no achica la página): así los controles quedan arriba del teclado.
+const ajustarAlTeclado = () => {
+  const vv = window.visualViewport;
+  const dialogo = $('#dialogo-ia');
+  if (!vv || !dialogo?.open) return;
+  dialogo.style.setProperty('--ia-alto', `${Math.round(vv.height)}px`);
+  dialogo.style.setProperty('--ia-arriba', `${Math.round(vv.offsetTop)}px`);
+  dialogo.classList.toggle('ia-inmersiva--bajo', vv.height < 600);
+};
+
 const pintarVoz = () => {
   const boton = $('#ia-microfono');
   if (!boton) return;
+  $('#dialogo-ia').classList.toggle('ia-inmersiva--escuchando', escuchando);
   boton.setAttribute('aria-pressed', String(escuchando));
   boton.classList.toggle('dialogo-ia__microfono--activo', escuchando);
   $('#ia-microfono-texto').textContent = escuchando ? 'Terminar de dictar' : 'Empezar a dictar';
@@ -105,6 +131,7 @@ const pintarVoz = () => {
 };
 
 const pintarContador = () => {
+  ajustarTexto();
   const n = $('#ia-texto').value.trim().length;
   const minimo = modo === 'editar' ? PEDIDO_MIN : TEXTO_MIN;
   $('#ia-contador').textContent = n && n < minimo ? (modo === 'editar' ? 'Contá un poco más qué querés cambiar' : 'Contá un poco más del trabajo') : '';
@@ -238,8 +265,28 @@ const pintarCupo = () => {
     : 'Usaste tus propuestas con IA de este mes. Con Pro son ilimitadas.';
 };
 
+// Pasos de la espera: los hechos con tilde, el actual resaltado y los que faltan apagados.
+const pintarPasos = (pasos, actual) => {
+  $('#ia-progreso-texto').textContent = pasos[actual];
+  $('#ia-pasos').innerHTML = pasos.map((p, i) => {
+    const estado = i < actual ? 'hecho' : i === actual ? 'actual' : 'pendiente';
+    return `<li class="ia-pasos__paso ia-pasos__paso--${estado}"><span class="ia-pasos__marca"></span>${esc(p.replace(/…$/, ''))}</li>`;
+  }).join('');
+};
+
+// Avanza los pasos cada tantos segundos (el último queda hasta que responde).
+const recorrerPasos = (pasos, cada) => {
+  let paso = 0;
+  pintarPasos(pasos, 0);
+  return setInterval(() => {
+    paso = Math.min(pasos.length - 1, paso + 1);
+    pintarPasos(pasos, paso);
+  }, cada);
+};
+
 const mostrarProgreso = activo => {
   generando = activo;
+  $('#dialogo-ia').classList.toggle('ia-inmersiva--generando', activo);
   $('#ia-progreso').hidden = !activo;
   $('#ia-generar').disabled = activo;
   $('#ia-texto').readOnly = activo;
@@ -311,12 +358,7 @@ const editarConIA = async texto => {
   }
   const id = ctx.propuestaId;
   mostrarProgreso(true);
-  let paso = 0;
-  $('#ia-progreso-texto').textContent = PASOS_EDICION[0];
-  const intervalo = setInterval(() => {
-    paso = Math.min(PASOS_EDICION.length - 1, paso + 1);
-    $('#ia-progreso-texto').textContent = PASOS_EDICION[paso];
-  }, 3000);
+  const intervalo = recorrerPasos(PASOS_EDICION, 3000);
   try {
     const r = await llamarApi('/api/ia-propuesta', { accion: 'editar', pedido: texto, propuesta: contenidoParaEditar(ctx.estado) });
     // Si mientras tanto cambió de propuesta, la respuesta ya no corresponde.
@@ -381,12 +423,7 @@ const generar = async () => {
     return;
   }
   mostrarProgreso(true);
-  let paso = 0;
-  $('#ia-progreso-texto').textContent = PASOS[0];
-  const intervalo = setInterval(() => {
-    paso = Math.min(PASOS.length - 1, paso + 1);
-    $('#ia-progreso-texto').textContent = PASOS[paso];
-  }, 4000);
+  const intervalo = recorrerPasos(PASOS, 4000);
   try {
     const { contenido, avisos } = await llamarApi('/api/ia-propuesta', { texto });
     const base = vacio();
@@ -430,7 +467,7 @@ const cambiarModo = nuevo => {
   $('#ia-bajada').textContent = t.bajada;
   $('#ia-etiqueta').textContent = t.etiqueta;
   $('#ia-texto').placeholder = t.ejemplo;
-  $('#ia-generar').textContent = t.boton;
+  $('#ia-generar-texto').textContent = t.boton;
 };
 
 export const abrirIA = (nuevoModo = 'crear') => {
@@ -441,6 +478,8 @@ export const abrirIA = (nuevoModo = 'crear') => {
   pintarCupo();
   pintarContador();
   if (!dialogo.open) dialogo.showModal();
+  ajustarAlTeclado();
+  ajustarTexto();
   if (!motorDictado()) $('#ia-texto').focus();
 };
 
@@ -453,6 +492,8 @@ export const instalarIA = () => {
   $('#dialogo-ia')?.addEventListener('cancel', ev => { if (generando) ev.preventDefault(); });
   $('#dialogo-ia')?.addEventListener('close', detenerDictado);
   $('#ia-cambios-lista')?.addEventListener('change', pintarBotonAplicar);
+  window.visualViewport?.addEventListener('resize', ajustarAlTeclado);
+  window.visualViewport?.addEventListener('scroll', ajustarAlTeclado);
   registrarAcciones({
     'abrir-ia': () => {
       if (!nube()) abrirRegistro('ia');
