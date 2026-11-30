@@ -639,18 +639,122 @@ footer.testimonio-card__autor {
     }
   }
 
-  // Carrusel: se desliza con el dedo, cada foto casi a todo el ancho.
+  // Carrusel: se desliza con el dedo, cada foto casi a todo el ancho. La barra de scroll
+  // del sistema no se ve nunca: las flechas y los puntos van en .proyecto-carrusel.
   &--carrusel {
     display: flex;
+    margin-bottom: 0;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-    padding-bottom: 0.3em;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     .proyecto-fotos__item {
       flex: 0 0 82%;
       scroll-snap-align: start;
     }
+  }
+}
+
+.proyecto-carrusel {
+  margin-bottom: 1.1em;
+
+  &__controles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9em;
+    margin-top: 0.75em;
+  }
+
+  &__flecha {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1em;
+    height: 2.1em;
+    padding: 0;
+    border: 1px solid var(--d-linea);
+    border-radius: 50%;
+    background: var(--d-panel);
+    color: var(--d-texto);
+    cursor: pointer;
+    transition: border-color 0.2s, opacity 0.2s;
+
+    svg {
+      width: 0.95em;
+      height: 0.95em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--d-acento);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  &__puntos {
+    display: flex;
+    gap: 0.15em;
+  }
+
+  // El botón es grande para el dedo; el punto se dibuja chico adentro.
+  &__punto {
+    position: relative;
+    width: 1.1em;
+    height: 1.6em;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 0.42em;
+      height: 0.42em;
+      border-radius: 999px;
+      background: var(--d-suave);
+      opacity: 0.4;
+      transform: translate(-50%, -50%);
+      transition: width 0.25s var(--ease-out-expo), opacity 0.25s, background 0.25s;
+    }
+
+    &[aria-current="true"]::after {
+      width: 1.1em;
+      background: var(--d-acento);
+      opacity: 1;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--d-acento);
+    outline-offset: 2px;
+  }
+}
+
+// En el PDF no se desliza nada: todas las fotos en grilla y sin controles.
+@media print {
+  .proyecto-fotos--carrusel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .proyecto-carrusel__controles {
+    display: none;
   }
 }
 

@@ -249,12 +249,24 @@ export const proyectoMediaHTML = (p, idx, web, lightbox = true) => {
     ? ` data-lightbox-src="${esc(src)}" data-lightbox-caption="${esc(capBase ? `${capBase} (${i + 1}/${todasLasFotos.length})` : '')}" data-lightbox-group="${esc(grupoLb)}"`
     : '');
 
-  const fotosVisibles = variasVisibles
-    ? `<div class="proyecto-fotos proyecto-fotos--${esc(disposicion)}" data-cantidad="${Math.min(todasLasFotos.length, 9)}">${todasLasFotos.map((src, i) => `
+  const fotosGrilla = variasVisibles
+    ? `<div class="proyecto-fotos proyecto-fotos--${esc(disposicion)}" data-cantidad="${Math.min(todasLasFotos.length, 9)}"${disposicion === 'carrusel' ? ' data-carrusel-pista' : ''}>${todasLasFotos.map((src, i) => `
         <div class="proyecto-fotos__item${disposicion === 'mosaico' ? '' : ` media-ratio--${esc(prop)}`}"${atributosLb(src, i)}>
           <img src="${esc(src)}" alt="${esc(`${p.titulo || 'Proyecto'} — foto ${i + 1}`)}" style="object-position:${esc(encuadre)}" loading="lazy">
         </div>`).join('')}</div>`
     : '';
+  // El carrusel no muestra la barra de scroll del sistema (en Windows se ve con
+  // flechitas): lleva sus propias flechas y un punto por foto (controlador/carrusel.js).
+  const fotosVisibles = variasVisibles && disposicion === 'carrusel'
+    ? `<div class="proyecto-carrusel" data-carrusel>
+        ${fotosGrilla}
+        <div class="proyecto-carrusel__controles">
+          <button type="button" class="proyecto-carrusel__flecha" data-carrusel-mover="-1" aria-label="Foto anterior" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+          <div class="proyecto-carrusel__puntos">${todasLasFotos.map((_, i) => `<button type="button" class="proyecto-carrusel__punto" data-carrusel-ir="${i}" aria-label="Foto ${i + 1} de ${todasLasFotos.length}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+          <button type="button" class="proyecto-carrusel__flecha" data-carrusel-mover="1" aria-label="Foto siguiente"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        </div>
+      </div>`
+    : fotosGrilla;
 
   const media = fotosVisibles || (imagenPrincipal
     ? `<div class="proyecto-card__media media-ratio--${esc(prop)}"${usaLb ? ` data-lightbox-src="${esc(imagenPrincipal)}" data-lightbox-caption="${esc(capBase)}" data-lightbox-group="${esc(grupoLb)}"` : ''}>

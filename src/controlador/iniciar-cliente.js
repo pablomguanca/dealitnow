@@ -6,6 +6,7 @@ import { usarBase } from './contexto.js';
 import { instalarAcciones } from './acciones.js';
 import { instalarVista } from './vista.js';
 import { instalarVideos } from './video.js';
+import { instalarCarruseles } from './carrusel.js';
 import { instalarAceptar } from './aceptar.js';
 import { iniciarVistaCliente } from './cliente.js';
 import { tipoLinkCliente } from '../lib/links-cliente.js';
@@ -18,6 +19,7 @@ export const inicializarVistaCliente = () => {
   usarBase(AteneaDB, AteneaDBError);
   instalarVista();
   instalarVideos();
+  instalarCarruseles();
   instalarAceptar();
   instalarAcciones();
   document.body.classList.remove('auth-cargando');

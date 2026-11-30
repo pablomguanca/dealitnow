@@ -16,6 +16,7 @@ import { instalarArranque } from './arranque.js';
 import { instalarCobro } from './cobro.js';
 import { instalarVista } from './vista.js';
 import { instalarVideos } from './video.js';
+import { instalarCarruseles } from './carrusel.js';
 import { instalarGuardado } from './guardado.js';
 import { instalarFormulario } from './formulario.js';
 import { instalarHistorial } from './historial.js';
@@ -71,6 +72,7 @@ export const inicializarControladorDealit = () => {
   instalarVistaPrevia();
   instalarSecciones();
   instalarVideos();
+  instalarCarruseles();
   instalarAcciones();
   instalarPropuestas();
   instalarGaleriaPlantillas();
