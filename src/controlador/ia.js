@@ -308,6 +308,16 @@ const MENSAJES_ERROR = {
   'limite-edicion-pro': 'Llegaste al tope de ediciones con IA de este mes.'
 };
 
+// El texto de un error del servidor. «muy-seguido» (límite de frecuencia) trae en `detalle` los
+// segundos a esperar: si es más de una hora, es el máximo del día.
+const mensajeDeError = e => {
+  if (e.codigo !== 'muy-seguido') return MENSAJES_ERROR[e.codigo];
+  const segundos = Number(e.detalle) || 60;
+  if (segundos > 3600) return 'Llegaste al máximo de usos de la IA por hoy. Probá de nuevo mañana.';
+  if (segundos > 90) return `Estás usando la IA muy seguido. Probá de nuevo en ${Math.ceil(segundos / 60)} minutos.`;
+  return 'Estás usando la IA muy seguido. Esperá un minuto y probá de nuevo.';
+};
+
 // --- Editar con IA ---
 const cerrarDialogo = () => { if ($('#dialogo-ia').open) $('#dialogo-ia').close(); };
 const enEditorDePropuesta = () => ctx.modoEditor === 'propuesta' && !!ctx.propuestaId;
@@ -371,7 +381,7 @@ const editarConIA = async texto => {
       cerrarDialogo();
       ofrecerPro('ia-edicion');
     } else {
-      avisarError(MENSAJES_ERROR[e.codigo] || (navigator.onLine
+      avisarError(mensajeDeError(e) || (navigator.onLine
         ? 'No pudimos editar la propuesta. Probá de nuevo en unos segundos.'
         : 'Necesitás conexión a internet para editar con IA.'), 9000);
     }
@@ -445,7 +455,7 @@ const generar = async () => {
       $('#dialogo-ia').close();
       ofrecerPro('ia');
     } else {
-      avisarError(MENSAJES_ERROR[e.codigo] || (navigator.onLine
+      avisarError(mensajeDeError(e) || (navigator.onLine
         ? 'No pudimos armar la propuesta. Probá de nuevo en unos segundos.'
         : 'Necesitás conexión a internet para armar la propuesta.'), 9000);
     }

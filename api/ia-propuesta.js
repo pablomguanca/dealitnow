@@ -25,7 +25,9 @@ import {
   cambiosDesdeIA, contenidoParaEditar, esquemaEdicion, instruccionesEdicion, mensajeEdicion
 } from '../src/ia-editar.js';
 import { confirmarUso, debeLiberar, liberarUso, nivelIA, nuevaReserva, reservarUso, usosDelMes } from '../src/consumo-ia.js';
+import { ipDe } from '../src/limites.js';
 import { firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { generarJSON } from './_lib/gemini.js';
 import { ErrorHttp, fallar, leerPost, responder } from './_lib/http.js';
@@ -143,6 +145,8 @@ const armar = async (ctx, res) => {
   const dictado = typeof cuerpo.texto === 'string' ? cuerpo.texto.trim() : '';
   if (dictado.length < TEXTO_MIN) return responder(res, 400, { error: 'texto-corto' });
   if (dictado.length > TEXTO_MAX) return responder(res, 400, { error: 'texto-largo' });
+  // Antes de reservar: quien va demasiado rápido no toca el cupo del mes ni llama a Gemini.
+  await ctx.limitar({ endpoint: 'ia-generar', uid: sesion.uid, ip: ipDe(ctx.req) });
 
   const { resultado, usados, sinLimite } = await conReserva(ctx, 'ia', async ({ sinLimite }) => {
     // En Gratis la IA elige solo diseños gratis: así la propuesta se puede enviar.
@@ -174,6 +178,7 @@ const editar = async (ctx, res) => {
   // Lo que manda el navegador se vuelve a compactar acá: solo pasa lo que la IA puede editar.
   const actual = contenidoParaEditar(cuerpo.propuesta);
   if (JSON.stringify(actual).length > PROPUESTA_MAX) return responder(res, 400, { error: 'propuesta-larga' });
+  await ctx.limitar({ endpoint: 'ia-editar', uid: sesion.uid, ip: ipDe(ctx.req) });
 
   // La IA ya trabajó (y costó): cuenta aunque no haya encontrado qué cambiar.
   const { resultado, usados, sinLimite } = await conReserva(ctx, 'iaEdicion', async () => {
@@ -188,17 +193,29 @@ const editar = async (ctx, res) => {
   return responder(res, 200, { ...resultado, usados, limite: sinLimite ? null : LIMITE_EDICION_GRATIS });
 };
 
-export const crearHandler = ({ db, sesionDe, planesActivos, generar, ahora = () => new Date(), nuevoId = () => randomUUID() }) => async (req, res) => {
+// limitar: el límite de frecuencia (api/_lib/limite-frecuencia.js); tira 429 «muy-seguido» con
+// los segundos a esperar en `detalle`, que también van en Retry-After.
+export const crearHandler = ({
+  db, sesionDe, planesActivos, generar, ahora = () => new Date(), nuevoId = () => randomUUID(),
+  limitar = async () => ({ pasa: true })
+}) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   const accion = cuerpo.accion === 'editar' ? editar : armar;
   try {
     const sesion = await sesionDe(req);
     if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
-    return await accion({ cuerpo, sesion, db, planesActivos, generar, momento: ahora(), ahora, nuevoId }, res);
+    return await accion({ cuerpo, sesion, db, planesActivos, generar, momento: ahora(), ahora, nuevoId, limitar, req }, res);
   } catch (e) {
+    if (e?.codigo === 'muy-seguido' && e.detalle) res.setHeader('Retry-After', e.detalle);
     return fallar(res, e);
   }
 };
 
-export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, planesActivos: planesActivosPara, generar: generarJSON });
+export default crearHandler({
+  db: firestore,
+  sesionDe: sesionDeLaSolicitud,
+  planesActivos: planesActivosPara,
+  generar: generarJSON,
+  limitar: crearLimitador({ db: firestore })
+});
