@@ -245,6 +245,11 @@ const alTocarAtras = App => {
     document.querySelector('[data-accion="cerrar-menu"]')?.click();
     return;
   }
+  // Un desplegable de la barra (el «⋯» o la cuenta, en tablets): se cierra con Escape.
+  if (body.classList.contains('desplegable-abierto')) {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    return;
+  }
   if (!body.classList.contains('vista-inicio') && !body.classList.contains('auth-activo')) {
     const volver = document.querySelector('#editor-volver');
     if (volver) { volver.click(); return; }

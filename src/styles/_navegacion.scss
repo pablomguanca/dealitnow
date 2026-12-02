@@ -302,3 +302,150 @@
     animation-duration: 0.01s;
   }
 }
+
+/* ---------- Desplegables de la barra: «⋯» de la propuesta y la cuenta en el avatar ---------- */
+// controlador/desplegables.js. Se abren debajo del botón, alineados a la derecha.
+
+.desplegable {
+  position: relative;
+  flex-shrink: 0;
+
+  &__panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 15rem;
+    padding: 0.4rem;
+    border: 1px solid var(--superficie-borde);
+    border-radius: var(--radio-m);
+    background: var(--negro-2);
+    box-shadow: var(--sombra-menu);
+    animation: desplegableEntrar 0.16s var(--ease-out-expo) both;
+
+    &[hidden] {
+      display: none;
+    }
+
+    .menu__opcion {
+      justify-content: flex-start;
+      text-align: left;
+      padding: 0.6rem 0.7rem;
+    }
+
+    // El destello de la IA, en el color de la marca, como en el menú.
+    .menu__opcion--ia .icono-ia {
+      color: var(--dorado-papel);
+    }
+  }
+
+  &__titulo,
+  &__usuario {
+    padding: 0.45rem 0.7rem 0.35rem;
+  }
+
+  &__titulo {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--marfil-tenue);
+  }
+
+  &__usuario {
+    margin-bottom: 0.2rem;
+    border-bottom: 1px solid var(--superficie-borde);
+    padding-bottom: 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  // Apariencia: el título a la izquierda y Claro / Oscuro / Automático a la derecha.
+  &__ajuste {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.2rem 0;
+    padding: 0.45rem 0.35rem 0.45rem 0.7rem;
+    border-block: 1px solid var(--superficie-borde);
+  }
+
+  &__ajuste-titulo {
+    color: var(--marfil);
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+}
+
+@keyframes desplegableEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(-0.3rem);
+  }
+}
+
+// «⋯»: del mismo tamaño que «Vista previa» en su versión de solo ícono.
+.barra__mas-boton {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  min-height: 2.3rem;
+  padding: 0;
+  border: 1px solid var(--superficie-borde);
+  border-radius: var(--radio-s);
+  background: none;
+  color: var(--marfil);
+  cursor: pointer;
+  transition: background-color var(--transicion), color var(--transicion), border-color var(--transicion);
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--dorado-fondo);
+    color: var(--dorado-claro);
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--dorado);
+  }
+
+  svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: currentColor;
+    stroke: none;
+  }
+}
+
+// El avatar ahora es un botón: sin el borde ni el relleno de los botones.
+button.barra__avatar {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--dorado);
+  }
+}
+
+// Con cuenta, la apariencia está en el avatar; el menú queda para navegar y crear.
+body:not(.invitado):not(.sin-cuenta) .menu__grupo--ajustes {
+  display: none;
+}
+
+// En el celular el «⋯» es el botón de menú (abre la hoja de acciones): este no va.
+@media (max-width: 768px) {
+  .barra__mas {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desplegable__panel {
+    animation: none;
+  }
+}

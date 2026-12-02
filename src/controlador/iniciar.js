@@ -6,6 +6,7 @@ import { AteneaDB, AteneaDBError } from '../firebase.js';
 import { usarBase, PREFIJO, PREFIJO_PORTAFOLIO } from './contexto.js';
 import { instalarAcciones } from './acciones.js';
 import { instalarNavegacion } from './navegacion.js';
+import { instalarDesplegables } from './desplegables.js';
 import { instalarHoja } from './hoja.js';
 import { instalarTocarDocumento } from './tocar-documento.js';
 import { instalarGestos } from './gestos.js';
@@ -65,6 +66,7 @@ export const inicializarControladorDealit = () => {
   instalarCompartir();
   instalarAceptar();
   instalarNavegacion();
+  instalarDesplegables();
   instalarHoja();
   instalarTocarDocumento();
   instalarGestos();

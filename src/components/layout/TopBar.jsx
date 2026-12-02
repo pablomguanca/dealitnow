@@ -50,11 +50,52 @@ export function TopBar() {
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M5 7.5l3 3 3-3M3 12.5h10" /></svg>
             <span className="boton__extra">Descargar</span><span>PDF</span>
           </button>
+          {/* «⋯» de la propuesta o el portfolio abierto (computadora; en el celular es la hoja de
+              acciones del botón de menú). controlador/desplegables.js */}
+          <div className="desplegable barra__mas solo-editor">
+            <button type="button" className="barra__mas-boton" data-accion="desplegable" aria-expanded="false" aria-controls="desplegable-documento" aria-haspopup="menu" aria-label="Más acciones" title="Más acciones">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.2" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="12.8" cy="8" r="1.25" /></svg>
+            </button>
+            <div className="desplegable__panel" id="desplegable-documento" role="menu" hidden>
+              <span className="desplegable__titulo" id="menu-grupo-actual">Propuesta actual</span>
+              <button type="button" className="boton boton--texto menu__opcion menu__opcion--ia solo-cuenta" id="menu-editar-ia" role="menuitem" data-accion="editar-con-ia">
+                <IconoIA />
+                <span>Editar con IA</span>
+              </button>
+              <button type="button" className="boton boton--texto menu__opcion" role="menuitem" data-accion="guardar-version">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h7.2l2.3 2.3v8.2a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1z" /><path d="M5.5 2.5v3.5h5V2.5M5.5 13.5v-4h5v4" /></svg>
+                <span>Guardar versión</span>
+              </button>
+              <button type="button" className="boton boton--texto menu__opcion solo-cuenta" role="menuitem" data-accion="ver-versiones">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 8a5.2 5.2 0 1 0 1.5-3.7M2.5 2.8v2.6h2.6" /><path d="M8 5.3V8l1.9 1.4" /></svg>
+                <span>Versiones anteriores</span>
+              </button>
+            </div>
+          </div>
           <button type="button" className="boton boton--primario solo-editor" data-accion="compartir">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.3 0l2-2a3 3 0 0 0-4.3-4.3l-.9.9M9.2 6.8a3 3 0 0 0-4.3 0l-2 2a3 3 0 0 0 4.3 4.3l.9-.9" /></svg>
             <span className="boton__extra">Compartir</span><span>link</span>
           </button>
-          <Link className="barra__avatar solo-cuenta" id="barra-avatar" to="/cuenta" data-accion="ir-cuenta" aria-label="Mi cuenta" title="Mi cuenta"></Link>
+          {/* La cuenta, como en Claude: el avatar abre Mi cuenta, la apariencia y cerrar sesión.
+              En el celular va directo a Mi cuenta, que ya tiene todo eso. */}
+          <div className="desplegable desplegable--cuenta solo-cuenta">
+            <button type="button" className="barra__avatar" id="barra-avatar" data-accion="menu-cuenta" aria-expanded="false" aria-controls="desplegable-cuenta" aria-haspopup="menu" aria-label="Tu cuenta" title="Tu cuenta"></button>
+            <div className="desplegable__panel" id="desplegable-cuenta" role="menu" hidden>
+              <span className="desplegable__usuario menu__usuario" id="menu-usuario"></span>
+              <button type="button" className="boton boton--texto menu__opcion" role="menuitem" data-accion="ir-cuenta" data-seccion="cuenta">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><circle cx="8" cy="6.6" r="2.1" /><path d="M4.1 12.85a4.4 4.4 0 0 1 7.8 0" /></svg>
+                <span>Mi cuenta</span>
+              </button>
+              <div className="desplegable__ajuste">
+                <span className="desplegable__ajuste-titulo" aria-hidden="true">Apariencia</span>
+                <SelectorModo compacto />
+              </div>
+              <button type="button" className="boton boton--texto menu__opcion menu__opcion--salir" role="menuitem" data-accion="cerrar-sesion">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4a1.3 1.3 0 0 0 1.3 1.3H6M10.5 5.2L13.5 8l-3 2.8M6.5 8h7" /></svg>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
           <div className="menu" id="menu">
             <button type="button" className="boton boton--secundario menu__alternar" data-accion="menu" aria-expanded="false" aria-controls="menu-panel" aria-label="Abrir menú principal">
               <svg className="menu__icono-lista" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
@@ -66,18 +107,23 @@ export function TopBar() {
               <div className="menu__cabecera">
                 <div className="menu__identidad">
                   <span className="menu__marca">Dealit</span>
-                  <span className="menu__usuario solo-cuenta" id="menu-usuario"></span>
                 </div>
                 <button type="button" className="icono-boton menu__cerrar" data-accion="cerrar-menu" aria-label="Cerrar menú">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
                 </button>
               </div>
+              {/* Solo navegar y crear: las acciones de la propuesta van en el «⋯» de la barra y la
+                  cuenta (Mi cuenta, apariencia, cerrar sesión) en el avatar. */}
               <div className="menu__cuerpo">
                 <div className="menu__grupo">
                   <span className="menu__grupo-titulo">Secciones</span>
                   <button type="button" className="boton boton--texto menu__opcion" data-accion="ir-panel" data-seccion="panel">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2H4.5A1.5 1.5 0 0 0 3 3.5v9A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V5.5z" /><path d="M9.5 2v3.5H13M5.75 8.75h4.5M5.75 11.25h3" /></svg>
                     <span>Propuestas</span>
+                  </button>
+                  <button type="button" className="boton boton--texto menu__opcion solo-cuenta" data-accion="panel-pestana" data-pestana="clientes" data-seccion="clientes">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.75" r="2.25" /><path d="M2 13.25a4 4 0 0 1 8 0" /><path d="M10.25 3.6a2.25 2.25 0 0 1 0 4.3M11.5 9.6a4 4 0 0 1 2.5 3.65" /></svg>
+                    <span>Clientes</span>
                   </button>
                   <button type="button" className="boton boton--texto menu__opcion solo-cuenta" data-accion="ir-resultados" data-seccion="resultados">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.25 2.25v10A1.5 1.5 0 0 0 3.75 13.75h10" /><path d="M5 10.25l2.5-3 2 2 3.75-4.5" /><path d="M10.75 4.75h2.5v2.5" /></svg>
@@ -90,10 +136,6 @@ export function TopBar() {
                   <button type="button" className="boton boton--texto menu__opcion solo-cuenta" data-accion="panel-pestana" data-pestana="plantillas" data-seccion="plantillas">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="2.25" width="4.75" height="4.75" rx="1" /><rect x="9" y="2.25" width="4.75" height="4.75" rx="1" /><rect x="2.25" y="9" width="4.75" height="4.75" rx="1" /><rect x="9" y="9" width="4.75" height="4.75" rx="1" /></svg>
                     <span>Plantillas</span>
-                  </button>
-                  <button type="button" className="boton boton--texto menu__opcion solo-cuenta" data-accion="ir-cuenta" data-seccion="cuenta">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><circle cx="8" cy="6.6" r="2.1" /><path d="M4.1 12.85a4.4 4.4 0 0 1 7.8 0" /></svg>
-                    <span>Mi cuenta</span>
                   </button>
                 </div>
                 <div className="menu__grupo">
@@ -111,35 +153,11 @@ export function TopBar() {
                     <span>Nuevo portfolio</span>
                   </button>
                 </div>
-                <div className="menu__grupo">
-                  <span className="menu__grupo-titulo" id="menu-grupo-actual">Propuesta actual</span>
-                  <button type="button" className="boton boton--texto menu__opcion menu__opcion--ia solo-editor solo-cuenta" id="menu-editar-ia" data-accion="editar-con-ia">
-                    <span>Editar con IA</span>
-                    <IconoIA />
-                  </button>
-                  <button type="button" className="boton boton--texto menu__opcion solo-editor" data-accion="guardar-version">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h7.2l2.3 2.3v8.2a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1z" /><path d="M5.5 2.5v3.5h5V2.5M5.5 13.5v-4h5v4" /></svg>
-                    <span>Guardar versión</span>
-                  </button>
-                  <button type="button" className="boton boton--texto menu__opcion solo-editor solo-cuenta" data-accion="ver-versiones">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 8a5.2 5.2 0 1 0 1.5-3.7M2.5 2.8v2.6h2.6" /><path d="M8 5.3V8l1.9 1.4" /></svg>
-                    <span>Versiones anteriores</span>
-                  </button>
-                  <button type="button" className="boton boton--texto menu__opcion solo-editor" data-accion="pdf">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M5 7.5l3 3 3-3M3 12.5h10" /></svg>
-                    <span>Descargar PDF</span>
-                  </button>
-                </div>
               </div>
+              {/* Sin cuenta no hay avatar: la apariencia se elige acá. */}
               <div className="menu__grupo menu__grupo--ajustes">
                 <span className="menu__ajuste-titulo" aria-hidden="true">Apariencia</span>
                 <SelectorModo compacto />
-              </div>
-              <div className="menu__pie solo-cuenta">
-                <button type="button" className="boton boton--texto menu__opcion menu__opcion--salir solo-cuenta" data-accion="cerrar-sesion">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4a1.3 1.3 0 0 0 1.3 1.3H6M10.5 5.2L13.5 8l-3 2.8M6.5 8h7" /></svg>
-                  <span>Cerrar sesión</span>
-                </button>
               </div>
             </aside>
           </div>
