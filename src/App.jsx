@@ -22,6 +22,14 @@ function DealitWorkspace() {
       <TopBar />
       <main className="app" id="app">
         <EditorSidebar />
+        {/* Ocultar y mostrar el editor: arriba a la izquierda, en la franja de arriba del editor,
+            y en el mismo lugar con el editor cerrado (_editor.scss, hoja.js). */}
+        <button type="button" className="alternar-editor" id="alternar-editor" data-accion="alternar-editor" aria-controls="editor-cuerpo" aria-expanded="true" aria-label="Ocultar el editor" title="Ocultar el editor">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2.25" />
+            <path d="M6.25 2.75v10.5" />
+          </svg>
+        </button>
         <DocumentPreview />
       </main>
       <ProposalsPanel />

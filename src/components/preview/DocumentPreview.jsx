@@ -4,16 +4,6 @@ export function DocumentPreview() {
   return (
     <section className="visor" aria-label="Vista previa de la propuesta">
     <div className="visor__barra">
-      <button type="button" className="icono-boton visor__alternar" id="alternar-editor" data-accion="alternar-editor" aria-controls="editor-cuerpo" aria-expanded="true" aria-label="Ocultar el editor" title="Ocultar el editor">
-        {/* La columna rellena es el editor: con el editor oculto queda vacía y la flecha apunta
-            hacia afuera, para mostrarlo (estilos en _editor.scss). */}
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path className="visor__alternar-panel" d="M4 2.75h2.25v10.5H4A2.25 2.25 0 0 1 1.75 11V5A2.25 2.25 0 0 1 4 2.75z" />
-          <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2.25" />
-          <path d="M6.25 2.75v10.5" />
-          <path className="visor__alternar-flecha" d="M11.05 6.1 9.15 8l1.9 1.9" />
-        </svg>
-      </button>
       <p className="visor__nota" id="visor-nota">Así ve tu cliente la propuesta cuando abre el link.</p>
       <div className="segmentos" role="group" aria-label="Tipo de vista previa">
         <button type="button" className="segmento" data-accion="vista" data-vista="escritorio" aria-pressed="true">Computadora</button>
