@@ -5,7 +5,8 @@
 import { TEMAS, MODALIDADES } from './modelo.js';
 
 export const LIMITE_IA_GRATIS = 3; // propuestas armadas con IA por mes en Gratis
-export const LIMITE_IA_PRO = 150; // tope de uso razonable en Pro (evita abusos)
+export const LIMITE_IA_PRO = 60; // tope de uso razonable en Pro (evita abusos y acota el costo de Gemini)
+export const LIMITE_IA_LANZAMIENTO = 20; // con los planes apagados (lanzamiento), para las cuentas que no son Pro
 export const TEXTO_MIN = 15;
 export const TEXTO_MAX = 4000;
 export const MONEDAS_IA = ['ARS', 'USD', 'EUR'];

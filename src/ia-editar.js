@@ -8,7 +8,8 @@ import { MODALIDADES } from './modelo.js';
 import { MONEDAS_IA, corto, lineasDe, monedaDictada, nuevoId, numero, plata } from './ia.js';
 
 export const LIMITE_EDICION_GRATIS = 5; // ediciones con IA por mes en Gratis
-export const LIMITE_EDICION_PRO = 300; // tope de uso razonable en Pro (evita abusos)
+export const LIMITE_EDICION_PRO = 120; // tope de uso razonable en Pro (evita abusos y acota el costo de Gemini)
+export const LIMITE_EDICION_LANZAMIENTO = 30; // con los planes apagados (lanzamiento), para las cuentas que no son Pro
 export const PEDIDO_MIN = 8;
 export const PEDIDO_MAX = 2000;
 // La propuesta que se manda a la IA, ya compactada (sin fotos, logo ni datos del emisor).

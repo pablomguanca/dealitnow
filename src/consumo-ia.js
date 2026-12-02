@@ -11,14 +11,27 @@
 //   liberada   → falló de una forma confirmada: el uso se devolvió (una sola vez)
 // Si el resultado es ambiguo (timeout o corte de red), la reserva queda «reservada»: el uso
 // sigue contado, porque Gemini pudo haberla procesado.
-import { LIMITE_IA_GRATIS, LIMITE_IA_PRO } from './ia.js';
-import { LIMITE_EDICION_GRATIS, LIMITE_EDICION_PRO } from './ia-editar.js';
+import { LIMITE_IA_GRATIS, LIMITE_IA_LANZAMIENTO, LIMITE_IA_PRO } from './ia.js';
+import { LIMITE_EDICION_GRATIS, LIMITE_EDICION_LANZAMIENTO, LIMITE_EDICION_PRO } from './ia-editar.js';
 
-// Límites y códigos de error de cada consumo (los mismos de siempre).
+// Límites del mes y códigos de error de cada consumo, por nivel:
+//   gratis      → planes prendidos y sin Pro: el límite del plan Gratis (con oferta de Pro)
+//   pro         → Pro: un tope anti abuso que acota el costo de Gemini
+//   lanzamiento → planes apagados y sin Pro: un tope intermedio, sin oferta de Pro
+// Pro y lanzamiento responden el código «…-pro» (tope del mes, sin el cartel de Pro).
 export const TIPOS_IA = {
-  ia: { gratis: LIMITE_IA_GRATIS, pro: LIMITE_IA_PRO, error: 'limite-ia', errorPro: 'limite-ia-pro' },
-  iaEdicion: { gratis: LIMITE_EDICION_GRATIS, pro: LIMITE_EDICION_PRO, error: 'limite-edicion', errorPro: 'limite-edicion-pro' }
+  ia: {
+    limites: { gratis: LIMITE_IA_GRATIS, pro: LIMITE_IA_PRO, lanzamiento: LIMITE_IA_LANZAMIENTO },
+    error: 'limite-ia', errorPro: 'limite-ia-pro'
+  },
+  iaEdicion: {
+    limites: { gratis: LIMITE_EDICION_GRATIS, pro: LIMITE_EDICION_PRO, lanzamiento: LIMITE_EDICION_LANZAMIENTO },
+    error: 'limite-edicion', errorPro: 'limite-edicion-pro'
+  }
 };
+
+// Nivel de la cuenta: Pro manda; si no, depende de si los planes están prendidos para ella.
+export const nivelIA = ({ pro, activos }) => (pro ? 'pro' : activos ? 'gratis' : 'lanzamiento');
 
 export const RESERVADA = 'reservada';
 export const CONFIRMADA = 'confirmada';
@@ -30,13 +43,13 @@ const MES = /^\d{4}-\d{2}$/;
 export const usosDelMes = (plan, tipo, mes) => Math.max(0, Number(plan?.[tipo]?.[mes]) || 0);
 
 // Reserva un uso. Devuelve { error } si ya llegó al límite, o los cambios para el plan.
-// sinLimite: Pro, o los planes apagados para esa cuenta (como hasta ahora).
-export const reservarUso = ({ plan, tipo, mes, sinLimite }) => {
+// nivel: gratis | pro | lanzamiento (nivelIA).
+export const reservarUso = ({ plan, tipo, mes, nivel }) => {
   const t = TIPOS_IA[tipo];
-  if (!t || !MES.test(mes)) throw new Error(`Consumo de IA inválido: ${tipo} ${mes}`);
-  const limite = sinLimite ? t.pro : t.gratis;
+  const limite = t?.limites[nivel];
+  if (!limite || !MES.test(mes)) throw new Error(`Consumo de IA inválido: ${tipo} ${nivel} ${mes}`);
   const usados = usosDelMes(plan, tipo, mes);
-  if (usados >= limite) return { error: sinLimite ? t.errorPro : t.error };
+  if (usados >= limite) return { error: nivel === 'gratis' ? t.error : t.errorPro };
   return { usados: usados + 1, cambiosPlan: { [tipo]: { [mes]: usados + 1 } } };
 };
 

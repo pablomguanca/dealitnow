@@ -2,8 +2,9 @@
 // trabajo y Gemini arma la propuesta (servicios, precios, opcionales, etapas, pagos y
 // condiciones, preguntas frecuentes). El servidor valida todo lo que vuelve (src/ia.js) y
 // lleva la cuenta del mes en planes/{uid}.ia: en Gratis, LIMITE_IA_GRATIS; en Pro, un tope
-// alto anti abuso. Para respetar el nivel de precios del dueño, se le pasan los que ya usó, y
-// los datos de su negocio (users/{uid}.emisor: nombre, rol y ubicación) para ubicar el rubro.
+// anti abuso; con los planes apagados, uno intermedio (límites en src/consumo-ia.js). Para
+// respetar el nivel de precios del dueño, se le pasan los que ya usó, y los datos de su negocio
+// (users/{uid}.emisor: nombre, rol y ubicación) para ubicar el rubro.
 // Con { accion: 'editar', pedido, propuesta } es «Editar con IA» (src/ia-editar.js): devuelve
 // solo las secciones que cambian y cuenta aparte, en planes/{uid}.iaEdicion. Va en la misma
 // función por el límite de funciones de Vercel.
@@ -23,7 +24,7 @@ import {
   LIMITE_EDICION_GRATIS, PEDIDO_MAX, PEDIDO_MIN, PROPUESTA_MAX,
   cambiosDesdeIA, contenidoParaEditar, esquemaEdicion, instruccionesEdicion, mensajeEdicion
 } from '../src/ia-editar.js';
-import { confirmarUso, debeLiberar, liberarUso, nuevaReserva, reservarUso, usosDelMes } from '../src/consumo-ia.js';
+import { confirmarUso, debeLiberar, liberarUso, nivelIA, nuevaReserva, reservarUso, usosDelMes } from '../src/consumo-ia.js';
 import { firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { generarJSON } from './_lib/gemini.js';
@@ -65,10 +66,11 @@ export const reservar = ({ db, uid, id, tipo, mes, activos, momento }) => {
     const snapPlan = await tx.get(refs.plan);
     const snapReserva = await tx.get(refs.reserva);
     const plan = snapPlan.exists ? snapPlan.data() : {};
-    // Sin límite de Gratis: Pro, o los planes apagados para esta cuenta.
-    const sinLimite = esPro(plan, momento) || !activos;
+    const nivel = nivelIA({ pro: esPro(plan, momento), activos });
+    // Sin el límite de Gratis (temas PRO y sin cupo visible): Pro, o los planes apagados.
+    const sinLimite = nivel !== 'gratis';
     if (snapReserva.exists) return { usados: usosDelMes(plan, tipo, mes), sinLimite };
-    const r = reservarUso({ plan, tipo, mes, sinLimite });
+    const r = reservarUso({ plan, tipo, mes, nivel });
     if (r.error) return { error: r.error };
     tx.set(refs.plan, r.cambiosPlan, { merge: true });
     tx.set(refs.reserva, { ...nuevaReserva({ tipo, mes }), creada: momento });

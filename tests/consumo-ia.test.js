@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  CONFIRMADA, LIBERADA, RESERVADA, TIPOS_IA, confirmarUso, debeLiberar, liberarUso, reservarUso, usosDelMes
+  CONFIRMADA, LIBERADA, RESERVADA, TIPOS_IA, confirmarUso, debeLiberar, liberarUso, nivelIA, reservarUso, usosDelMes
 } from '../src/consumo-ia.js';
-import { LIMITE_IA_GRATIS, LIMITE_IA_PRO } from '../src/ia.js';
-import { LIMITE_EDICION_GRATIS, LIMITE_EDICION_PRO } from '../src/ia-editar.js';
+import { LIMITE_IA_GRATIS, LIMITE_IA_LANZAMIENTO, LIMITE_IA_PRO } from '../src/ia.js';
+import { LIMITE_EDICION_GRATIS, LIMITE_EDICION_LANZAMIENTO, LIMITE_EDICION_PRO } from '../src/ia-editar.js';
 import { confirmar, crearHandler, liberar, reservar } from '../api/ia-propuesta.js';
 import { ErrorHttp } from '../api/_lib/http.js';
 import { vacio } from '../src/modelo.js';
@@ -75,10 +75,18 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('reglas del consumo de IA (src/consumo-ia.js)', () => {
-  it('usa los límites de siempre: generar 3 / 150, editar 5 / 300', () => {
-    expect([LIMITE_IA_GRATIS, LIMITE_IA_PRO, LIMITE_EDICION_GRATIS, LIMITE_EDICION_PRO]).toEqual([3, 150, 5, 300]);
-    expect(TIPOS_IA.ia).toMatchObject({ gratis: 3, pro: 150, error: 'limite-ia', errorPro: 'limite-ia-pro' });
-    expect(TIPOS_IA.iaEdicion).toMatchObject({ gratis: 5, pro: 300, error: 'limite-edicion', errorPro: 'limite-edicion-pro' });
+  it('límites del mes: Gratis 3 / 5, Pro 60 / 120, lanzamiento 20 / 30', () => {
+    expect([LIMITE_IA_GRATIS, LIMITE_IA_PRO, LIMITE_IA_LANZAMIENTO]).toEqual([3, 60, 20]);
+    expect([LIMITE_EDICION_GRATIS, LIMITE_EDICION_PRO, LIMITE_EDICION_LANZAMIENTO]).toEqual([5, 120, 30]);
+    expect(TIPOS_IA.ia).toEqual({ limites: { gratis: 3, pro: 60, lanzamiento: 20 }, error: 'limite-ia', errorPro: 'limite-ia-pro' });
+    expect(TIPOS_IA.iaEdicion).toEqual({ limites: { gratis: 5, pro: 120, lanzamiento: 30 }, error: 'limite-edicion', errorPro: 'limite-edicion-pro' });
+  });
+
+  it('nivel de la cuenta: Pro manda; si no, según los planes', () => {
+    expect(nivelIA({ pro: true, activos: true })).toBe('pro');
+    expect(nivelIA({ pro: true, activos: false })).toBe('pro');
+    expect(nivelIA({ pro: false, activos: true })).toBe('gratis');
+    expect(nivelIA({ pro: false, activos: false })).toBe('lanzamiento');
   });
 
   it('cuenta los usos del mes sin negativos ni basura', () => {
@@ -88,15 +96,21 @@ describe('reglas del consumo de IA (src/consumo-ia.js)', () => {
     expect(usosDelMes({}, 'iaEdicion', MES)).toBe(0);
   });
 
-  it('reserva con cupo y frena en el límite de Gratis y en el de Pro', () => {
-    expect(reservarUso({ plan: { ia: { [MES]: 2 } }, tipo: 'ia', mes: MES, sinLimite: false }))
-      .toEqual({ usados: 3, cambiosPlan: { ia: { [MES]: 3 } } });
-    expect(reservarUso({ plan: { ia: { [MES]: 3 } }, tipo: 'ia', mes: MES, sinLimite: false })).toEqual({ error: 'limite-ia' });
-    expect(reservarUso({ plan: { ia: { [MES]: 3 } }, tipo: 'ia', mes: MES, sinLimite: true }).usados).toBe(4);
-    expect(reservarUso({ plan: { ia: { [MES]: 150 } }, tipo: 'ia', mes: MES, sinLimite: true })).toEqual({ error: 'limite-ia-pro' });
-    expect(reservarUso({ plan: { iaEdicion: { [MES]: 5 } }, tipo: 'iaEdicion', mes: MES, sinLimite: false })).toEqual({ error: 'limite-edicion' });
-    expect(reservarUso({ plan: { iaEdicion: { [MES]: 300 } }, tipo: 'iaEdicion', mes: MES, sinLimite: true })).toEqual({ error: 'limite-edicion-pro' });
-    expect(() => reservarUso({ plan: {}, tipo: 'otro', mes: MES, sinLimite: false })).toThrow();
+  it('reserva con cupo y frena en el límite de cada nivel', () => {
+    const reservaCon = (tipo, usados, nivel) => reservarUso({ plan: { [tipo]: { [MES]: usados } }, tipo, mes: MES, nivel });
+    expect(reservaCon('ia', 2, 'gratis')).toEqual({ usados: 3, cambiosPlan: { ia: { [MES]: 3 } } });
+    expect(reservaCon('ia', 3, 'gratis')).toEqual({ error: 'limite-ia' });
+    expect(reservaCon('ia', 59, 'pro').usados).toBe(60);
+    expect(reservaCon('ia', 60, 'pro')).toEqual({ error: 'limite-ia-pro' });
+    expect(reservaCon('ia', 19, 'lanzamiento').usados).toBe(20);
+    expect(reservaCon('ia', 20, 'lanzamiento')).toEqual({ error: 'limite-ia-pro' });
+    expect(reservaCon('iaEdicion', 5, 'gratis')).toEqual({ error: 'limite-edicion' });
+    expect(reservaCon('iaEdicion', 119, 'pro').usados).toBe(120);
+    expect(reservaCon('iaEdicion', 120, 'pro')).toEqual({ error: 'limite-edicion-pro' });
+    expect(reservaCon('iaEdicion', 29, 'lanzamiento').usados).toBe(30);
+    expect(reservaCon('iaEdicion', 30, 'lanzamiento')).toEqual({ error: 'limite-edicion-pro' });
+    expect(() => reservarUso({ plan: {}, tipo: 'otro', mes: MES, nivel: 'gratis' })).toThrow();
+    expect(() => reservarUso({ plan: {}, tipo: 'ia', mes: MES, nivel: 'otro' })).toThrow();
   });
 
   it('libera solo una reserva «reservada», en su mes, sin bajar de cero', () => {
@@ -179,7 +193,7 @@ describe('POST /api/ia-propuesta: concurrencia', () => {
     const generar = geminiFalso(async () => { throw new ErrorHttp(502, 'ia-error'); });
     // 20 reservas que pasan (Pro) chocan entre sí: con más intentos, todas terminan en serie,
     // como con los bloqueos de Firestore. El agotamiento de intentos tiene su propio test.
-    const m = montar({ plan: { ia: { [MES]: 1 } }, generar, activos: false, intentos: 50 });
+    const m = montar({ plan: { ...PRO, ia: { [MES]: 1 } }, generar, intentos: 50 });
     const rs = await Promise.all(Array.from({ length: 20 }, () => m.pedir(armar())));
     expect(rs.every(r => r.estado === 502 && r.cuerpo.error === 'ia-error')).toBe(true);
     expect(m.plan().ia[MES]).toBe(1);
@@ -341,14 +355,16 @@ describe('POST /api/ia-propuesta: reserva, confirmación y liberación', () => {
     expect(m.plan().ia).toEqual({ '2026-11': 1 });
   });
 
-  it('caso I: sin cupo no llama a Gemini (Gratis y Pro, generar y editar)', async () => {
+  it('caso I: sin cupo no llama a Gemini (Gratis, Pro y lanzamiento; generar y editar)', async () => {
     const casos = [
       [{ ia: { [MES]: 3 } }, true, armar(), 'limite-ia'],
-      [{ ...PRO, ia: { [MES]: 150 } }, true, armar(), 'limite-ia-pro'],
+      [{ ...PRO, ia: { [MES]: 60 } }, true, armar(), 'limite-ia-pro'],
       [{ iaEdicion: { [MES]: 5 } }, true, editar(), 'limite-edicion'],
-      [{ ...PRO, iaEdicion: { [MES]: 300 } }, true, editar(), 'limite-edicion-pro'],
-      // Planes apagados: todos con el tope de Pro, como hasta ahora.
-      [{ ia: { [MES]: 150 } }, false, armar(), 'limite-ia-pro']
+      [{ ...PRO, iaEdicion: { [MES]: 120 } }, true, editar(), 'limite-edicion-pro'],
+      // Planes apagados: el tope de lanzamiento, sin el cartel de Pro; un Pro sigue con el suyo.
+      [{ ia: { [MES]: 20 } }, false, armar(), 'limite-ia-pro'],
+      [{ iaEdicion: { [MES]: 30 } }, false, editar(), 'limite-edicion-pro'],
+      [{ ...PRO, ia: { [MES]: 60 } }, false, armar(), 'limite-ia-pro']
     ];
     for (const [plan, activos, cuerpo, error] of casos) {
       const m = montar({ plan, activos });
@@ -360,11 +376,19 @@ describe('POST /api/ia-propuesta: reserva, confirmación y liberación', () => {
     }
   });
 
-  it('con los planes apagados, una cuenta Gratis pasa del límite de Gratis (sin límite visible)', async () => {
-    const m = montar({ plan: { ia: { [MES]: 3 } }, activos: false });
+  it('con los planes apagados, una cuenta sin Pro pasa del límite de Gratis hasta el de lanzamiento (sin límite visible)', async () => {
+    const m = montar({ plan: { ia: { [MES]: 19 } }, activos: false });
     const r = await m.pedir(armar());
     expect(r.estado).toBe(200);
-    expect(r.cuerpo).toMatchObject({ usados: 4, limite: null });
+    expect(r.cuerpo).toMatchObject({ usados: 20, limite: null });
+    expect((await m.pedir(armar())).cuerpo.error).toBe('limite-ia-pro');
+  });
+
+  it('con los planes apagados, un Pro conserva su tope de 60', async () => {
+    const m = montar({ plan: { ...PRO, ia: { [MES]: 25 } }, activos: false });
+    const r = await m.pedir(armar());
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo).toMatchObject({ usados: 26, limite: null });
   });
 
   it('caso J: un timeout ambiguo deja el uso contado y lo registra', async () => {
