@@ -76,26 +76,6 @@ export function TopBar() {
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.3 0l2-2a3 3 0 0 0-4.3-4.3l-.9.9M9.2 6.8a3 3 0 0 0-4.3 0l-2 2a3 3 0 0 0 4.3 4.3l.9-.9" /></svg>
             <span className="boton__extra">Compartir</span><span>link</span>
           </button>
-          {/* La cuenta, como en Claude: el avatar abre Mi cuenta, la apariencia y cerrar sesión.
-              En el celular va directo a Mi cuenta, que ya tiene todo eso. */}
-          <div className="desplegable desplegable--cuenta solo-cuenta">
-            <button type="button" className="barra__avatar" id="barra-avatar" data-accion="menu-cuenta" aria-expanded="false" aria-controls="desplegable-cuenta" aria-haspopup="menu" aria-label="Tu cuenta" title="Tu cuenta"></button>
-            <div className="desplegable__panel" id="desplegable-cuenta" role="menu" hidden>
-              <span className="desplegable__usuario menu__usuario" id="menu-usuario"></span>
-              <button type="button" className="boton boton--texto menu__opcion" role="menuitem" data-accion="ir-cuenta" data-seccion="cuenta">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><circle cx="8" cy="6.6" r="2.1" /><path d="M4.1 12.85a4.4 4.4 0 0 1 7.8 0" /></svg>
-                <span>Mi cuenta</span>
-              </button>
-              <div className="desplegable__ajuste">
-                <span className="desplegable__ajuste-titulo" aria-hidden="true">Apariencia</span>
-                <SelectorModo compacto />
-              </div>
-              <button type="button" className="boton boton--texto menu__opcion menu__opcion--salir" role="menuitem" data-accion="cerrar-sesion">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v8.4a1.3 1.3 0 0 0 1.3 1.3H6M10.5 5.2L13.5 8l-3 2.8M6.5 8h7" /></svg>
-                <span>Cerrar sesión</span>
-              </button>
-            </div>
-          </div>
           <div className="menu" id="menu">
             <button type="button" className="boton boton--secundario menu__alternar" data-accion="menu" aria-expanded="false" aria-controls="menu-panel" aria-label="Abrir menú principal">
               <svg className="menu__icono-lista" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>

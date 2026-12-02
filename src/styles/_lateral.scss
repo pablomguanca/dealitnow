@@ -1,0 +1,320 @@
+// Lateral de la computadora (components/layout/Lateral.jsx, controlador/lateral.js): la
+// navegación, «+ Nueva» y la cuenta en un solo costado, como en Claude o Gemini.
+//
+// La página es una grilla de dos filas (barra y pantalla); con el lateral suma una columna a
+// la izquierda que ocupa las dos filas. Se ve con la cuenta iniciada: en el panel desde 769 px
+// (más chico está la barra de pestañas de abajo) y en el editor desde 901 px (más chico, el
+// editor es la hoja que sube desde abajo y lo taparía). En el editor va siempre angosto.
+
+$lateral-ancho: 15rem;
+$lateral-angosto: 3.75rem;
+$con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-cargando):not(.bienvenida-activa)';
+
+.lateral {
+  display: none;
+}
+
+@mixin con-lateral {
+  grid-template-columns: var(--lateral-ancho) minmax(0, 1fr);
+  transition: grid-template-columns 0.3s var(--ease-out-expo);
+
+  .lateral {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .barra {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app,
+  .panel,
+  .cuenta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  // La marca, las secciones y el menú ya están en el lateral.
+  .barra__logo,
+  .barra__nav,
+  .menu {
+    display: none;
+  }
+}
+
+// Angosto: solo íconos (el nombre de cada uno queda en su title).
+@mixin lateral-angosto {
+  --lateral-ancho: #{$lateral-angosto};
+
+  .lateral {
+    padding-inline: 0.55rem;
+  }
+
+  .lateral__texto,
+  .lateral__marca-completa {
+    display: none;
+  }
+
+  // Arriba, el logo y debajo el botón para volver a agrandarlo.
+  .lateral__cabecera {
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 0;
+  }
+
+  .lateral__item,
+  .lateral__nueva,
+  .lateral__cuenta {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+@media (min-width: 769px) {
+  #{$con-cuenta}.vista-inicio {
+    --lateral-ancho: #{$lateral-ancho};
+
+    @include con-lateral;
+
+    // En el panel la barra de arriba queda vacía: todo lo suyo está en el lateral.
+    .barra {
+      display: none;
+    }
+
+    &.lateral-angosto {
+      @include lateral-angosto;
+    }
+  }
+}
+
+@media (min-width: 901px) {
+  #{$con-cuenta}:not(.vista-inicio) {
+    @include con-lateral;
+    @include lateral-angosto;
+
+    // En el editor no se agranda (el ícono de panel de acá es el del editor): arriba, el logo solo.
+    .lateral__alternar {
+      display: none;
+    }
+  }
+}
+
+.lateral {
+  position: relative;
+  z-index: 50;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.75rem 0.7rem;
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  border-right: 1px solid var(--superficie-borde);
+  background: var(--negro);
+
+  svg {
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icono-trazo);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.4rem;
+    margin-bottom: 0.6rem;
+    padding-left: 0.5rem;
+  }
+
+  &__marca {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--marfil);
+    font-family: var(--fuente-display);
+    font-size: 1.65rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  // El ícono de la app (el mismo de la PWA y la landing).
+  &__logo {
+    flex-shrink: 0;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 0.5rem;
+  }
+
+  &__alternar {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radio-s);
+    background: none;
+    color: var(--marfil-apagado);
+    cursor: pointer;
+    transition: background-color var(--transicion), color var(--transicion);
+
+    &:hover {
+      background: var(--superficie);
+      color: var(--marfil);
+    }
+
+    svg {
+      width: 1.2rem;
+      height: 1.2rem;
+      stroke-width: 1.4;
+    }
+  }
+
+  // «+ Nueva»: la única acción destacada del lateral.
+  &__nueva {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 2.5rem;
+    margin-bottom: 0.9rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--superficie-borde);
+    border-radius: var(--radio-m);
+    background: var(--negro-2);
+    color: var(--marfil);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--transicion), background-color var(--transicion), color var(--transicion);
+
+    &:hover {
+      border-color: var(--dorado);
+      background: var(--dorado-fondo);
+      color: var(--dorado-papel);
+    }
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+      stroke-width: 1.6;
+    }
+  }
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 2.35rem;
+    padding: 0 0.7rem;
+    border-radius: var(--radio-m);
+    color: var(--marfil-apagado);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--transicion), color var(--transicion);
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    &:hover {
+      background: var(--superficie);
+      color: var(--marfil);
+    }
+
+    &[aria-current="page"] {
+      background: var(--dorado-fondo);
+      color: var(--dorado-papel);
+      font-weight: 600;
+    }
+  }
+
+  &__texto {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // La cuenta, fija abajo.
+  &__pie {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--superficie-borde);
+  }
+
+  &__cuenta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.45rem;
+    border: 0;
+    border-radius: var(--radio-m);
+    background: none;
+    color: var(--marfil);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--transicion);
+
+    &:hover,
+    &[aria-expanded="true"] {
+      background: var(--superficie);
+    }
+
+    .barra__avatar {
+      width: 2rem;
+      height: 2rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  // Le gana a .menu__usuario (chico y apagado, pensado para la cabecera del menú).
+  & &__nombre {
+    flex: 1;
+    color: var(--marfil);
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
+  &__flecha {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--marfil-apagado);
+  }
+}
+
+// El menú de la cuenta se abre hacia arriba, desde el borde izquierdo del lateral.
+.desplegable--arriba .desplegable__panel {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none !important;
+  }
+}

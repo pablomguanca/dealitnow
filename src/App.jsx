@@ -5,6 +5,7 @@ import { DealitProvider } from './context/DealitContext.jsx';
 import { AuthScreen } from './components/auth/AuthScreen.jsx';
 import { Bienvenida } from './components/auth/Bienvenida.jsx';
 import { TopBar } from './components/layout/TopBar.jsx';
+import { Lateral } from './components/layout/Lateral.jsx';
 import { TabBar } from './components/layout/TabBar.jsx';
 import { EditorSidebar } from './components/editor/EditorSidebar.jsx';
 import { DocumentPreview } from './components/preview/DocumentPreview.jsx';
@@ -19,6 +20,7 @@ function DealitWorkspace() {
     <DealitProvider>
       <AuthScreen />
       <Bienvenida />
+      <Lateral />
       <TopBar />
       <main className="app" id="app">
         <EditorSidebar />

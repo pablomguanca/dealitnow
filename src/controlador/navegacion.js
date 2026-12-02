@@ -133,7 +133,7 @@ export const mostrarVista = vista => {
     cerrarExplorador();
     salirVistaPrevia({ redibujar: false });
   }
-  $$('.barra__nav-link, .menu__opcion[data-seccion], .tabbar__item').forEach(a => {
+  $$('.barra__nav-link, .menu__opcion[data-seccion], .tabbar__item, .lateral__item').forEach(a => {
     if (a.dataset.seccion === vista) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });

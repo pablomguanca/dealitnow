@@ -57,9 +57,9 @@ const mostrarPestana = nombre => {
   $('#panel-pestanas').hidden = pestana === 'plantillas';
   $('#panel-titulo').textContent = PESTANAS[pestana].titulo;
   document.title = `${PESTANAS[pestana].titulo} | Dealit`;
-  // En la barra de arriba, Plantillas tiene su propio link.
-  const seccion = pestana === 'plantillas' ? 'plantillas' : 'panel';
-  $$('.barra__nav-link, .menu__opcion[data-seccion]').forEach(a => {
+  // En el lateral y el menú, Clientes y Plantillas tienen su propio link.
+  const seccion = ['plantillas', 'clientes'].includes(pestana) ? pestana : 'panel';
+  $$('.barra__nav-link, .menu__opcion[data-seccion], .lateral__item').forEach(a => {
     if (a.dataset.seccion === seccion) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
