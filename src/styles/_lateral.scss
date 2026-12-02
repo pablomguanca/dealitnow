@@ -16,7 +16,18 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
 
 @mixin con-lateral {
   grid-template-columns: var(--lateral-ancho) minmax(0, 1fr);
-  transition: grid-template-columns 0.3s var(--ease-out-expo);
+
+  // El ancho se anima solo cuando el dueño lo agranda o lo achica (controlador/lateral.js pone
+  // .lateral-animando un momento): al cargar o al cambiar de pantalla cambia de una, sin que
+  // se vea la columna creciendo con los textos adentro.
+  &.lateral-animando {
+    transition: grid-template-columns 0.26s var(--ease-out-expo);
+
+    .lateral__texto,
+    .lateral__marca-completa {
+      animation: lateralTexto 0.2s 0.08s ease-out both;
+    }
+  }
 
   .lateral {
     display: flex;
@@ -123,6 +134,7 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
   }
 
   &__cabecera {
+    overflow: hidden; // mientras el lateral se agranda, lo que no entra se recorta
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -181,6 +193,7 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
 
   // «+ Nueva»: la única acción destacada del lateral.
   &__nueva {
+    overflow: hidden; // mientras el lateral se agranda, lo que no entra se recorta
     display: flex;
     align-items: center;
     gap: 0.65rem;
@@ -215,10 +228,12 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
     flex-direction: column;
     gap: 0.15rem;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
   }
 
   &__item {
+    overflow: hidden; // mientras el lateral se agranda, lo que no entra se recorta
     display: flex;
     align-items: center;
     gap: 0.7rem;
@@ -263,6 +278,7 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
   }
 
   &__cuenta {
+    overflow: hidden; // mientras el lateral se agranda, lo que no entra se recorta
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -313,8 +329,20 @@ $con-cuenta: 'body:not(.invitado):not(.sin-cuenta):not(.auth-activo):not(.auth-c
   left: 0;
 }
 
+// Los textos del lateral aparecen mientras la columna termina de crecer.
+@keyframes lateralTexto {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  body {
+  .lateral-animando {
     transition: none !important;
+
+    .lateral__texto,
+    .lateral__marca-completa {
+      animation: none !important;
+    }
   }
 }

@@ -21,11 +21,22 @@ const aplicar = angosto => {
   boton.title = texto;
 };
 
+// El ancho se anima solo al tocar el botón (ver _lateral.scss): al cargar la página o al
+// cambiar de pantalla cambia de una, sin la columna creciendo con los textos adentro.
+let finAnimacion = 0;
+const animarCambio = () => {
+  const body = document.body;
+  body.classList.add('lateral-animando');
+  clearTimeout(finAnimacion);
+  finAnimacion = setTimeout(() => body.classList.remove('lateral-animando'), 320);
+};
+
 export const instalarLateral = () => {
   aplicar(guardado());
   registrarAcciones({
     'alternar-lateral': () => {
       const angosto = !document.body.classList.contains('lateral-angosto');
+      animarCambio();
       aplicar(angosto);
       try { localStorage.setItem(CLAVE, angosto ? '1' : ''); } catch { }
     }
