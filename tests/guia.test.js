@@ -14,12 +14,18 @@ describe('guía de primeros pasos', () => {
     expect(pasoActual({ base, hechos: [] }, ejemplo())).toBe('editar');
   });
 
-  it('cambiar solo el cliente o solo un precio no alcanza', () => {
+  it('cambiar solo el cliente o solo un precio alcanza', () => {
     const soloCliente = { ...ejemplo(), cliente: { nombre: 'Lucía', empresa: '' } };
     const soloPrecio = ejemplo();
     soloPrecio.servicios[0].precio = 150;
-    expect(editoClienteYPrecios(base, soloCliente)).toBe(false);
-    expect(editoClienteYPrecios(base, soloPrecio)).toBe(false);
+    expect(editoClienteYPrecios(base, soloCliente)).toBe(true);
+    expect(editoClienteYPrecios(base, soloPrecio)).toBe(true);
+  });
+
+  it('hacer un paso da por hechos los anteriores', () => {
+    expect(pasosHechos({ base, hechos: ['ver'] }, ejemplo())).toEqual(['editar', 'ver']);
+    expect(pasosHechos({ base, hechos: ['compartir'] }, ejemplo())).toEqual(['editar', 'ver', 'compartir']);
+    expect(pasoActual({ base, hechos: ['ver'] }, ejemplo())).toBe('compartir');
   });
 
   it('con el cliente y un precio cambiados, el paso «editar» está hecho', () => {
