@@ -29,6 +29,12 @@
   }
 }
 
+// En el editor del portfolio no se ofrece sumar un portfolio (sincronizarModoEditorUI le pone
+// hidden, que el display de .campo pisaría).
+.portafolio-vincular[hidden] {
+  display: none;
+}
+
 .portafolio-vincular {
   margin-top: 0.4rem;
   padding: 0.9rem 1rem;
