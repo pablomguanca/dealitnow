@@ -653,6 +653,32 @@
     }
   }
 
+  // Link a la página profesional del dueño (dealit.com.ar/<slug>), en el link de la propuesta.
+  &__perfil {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-weight: 600;
+    color: var(--d-texto) !important;
+    text-decoration: underline !important;
+    text-decoration-color: var(--d-acento) !important;
+    text-underline-offset: 3px;
+
+    svg {
+      width: 0.95em;
+      height: 0.95em;
+      fill: none;
+      stroke: var(--d-acento);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover {
+      color: var(--d-acento) !important;
+    }
+  }
+
   &__credito {
     display: inline-flex;
     flex-basis: 100%;
@@ -1130,5 +1156,43 @@ body.modo-cliente {
     width: 1%;
     padding-left: 0.8em;
     white-space: nowrap;
+  }
+}
+
+// «Ver mi portfolio completo» debajo de los casos de la propuesta (link a la página profesional).
+.pf-adjunto__perfil {
+  margin: 1.4em 0 0;
+  font-size: 0.95em;
+
+  .pie__perfil {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-weight: 600;
+    color: var(--d-texto);
+    text-decoration: underline;
+    text-decoration-color: var(--d-acento);
+    text-underline-offset: 3px;
+
+    svg {
+      width: 0.95em;
+      height: 0.95em;
+      fill: none;
+      stroke: var(--d-acento);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover {
+      color: var(--d-acento);
+    }
+  }
+}
+
+@media print {
+  .pie__perfil,
+  .pf-adjunto__perfil {
+    display: none !important;
   }
 }

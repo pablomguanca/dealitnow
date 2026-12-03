@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -19,12 +19,14 @@ const firebaseDemo = () => ({
 // Las rutas de vercel.json también en local (dev y preview): la raíz muestra la landing o la
 // app según la cookie, y /p/…, /cuenta, /empezar, etc. van a la app (src/lib/rutas-vercel.js).
 const VERCEL = JSON.parse(readFileSync(resolve(import.meta.dirname, 'vercel.json'), 'utf8'));
+// Como en Vercel, una página que existe (con cleanUrls: /inicio → inicio.html) gana a las reescrituras.
+const esArchivo = ruta => /^\/[\w-]+$/.test(ruta) && existsSync(resolve(import.meta.dirname, `${ruta.slice(1)}.html`));
 const rutasVercel = () => {
   const middleware = (req, res, next) => {
     const url = new URL(req.url, 'http://local');
     // Los archivos (con extensión) y lo interno de Vite pasan derecho.
     if (/\.\w+$/.test(url.pathname) || url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/')) return next();
-    const pedido = { ruta: url.pathname, query: url.searchParams, cookies: leerCookies(req.headers.cookie), cabeceras: req.headers };
+    const pedido = { ruta: url.pathname, query: url.searchParams, cookies: leerCookies(req.headers.cookie), cabeceras: req.headers, esArchivo };
     let r = resolverRuta(VERCEL, pedido);
     // Las funciones de /api (la vista previa para WhatsApp y compañía) solo existen en Vercel:
     // en local, esa ruta se resuelve como para una persona.

@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://dealit.com.ar/sitemap.xml
+Sitemap: https://dealit.com.ar/sitemap-perfiles.xml

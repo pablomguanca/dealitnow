@@ -689,6 +689,12 @@ export const observarElementos = (raiz, esCliente = false) => {
   });
 };
 // Marca de Dealit al pie, con la tipografía del logo. Es solo texto (sin link), en el link y en el PDF.
+// Link a la página profesional del dueño (dealit.com.ar/<slug>), en el link de la propuesta:
+// lo escribe el servidor al compartirla (compartida.perfil).
+export const enlacePerfilHTML = (perfil, texto = 'Conocé más de mi trabajo') => (perfil && /^[a-z0-9-]{3,40}$/.test(perfil)
+  ? `<a class="pie__perfil" href="/${perfil}" target="_blank" rel="noopener" data-enlace-cliente>${esc(texto)}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg></a>`
+  : '');
+
 export const creditoHTML = tipo => `<span class="pie__credito">${{ portafolio: 'Portfolio creado', presupuesto: 'Presupuesto creado' }[tipo] || 'Propuesta creada'} con <b class="pie__marca">Dealit</b></span>`;
 
 // Marca de agua al imprimir (sin cuenta, o en Gratis con un diseño PRO): tres franjas por hoja.
@@ -794,6 +800,7 @@ const generarPresupuestoHTML = (s, { web, seleccion, compartida, ed = () => '' }
   const pie = `
     <footer class="presu__pie">
       ${vig.vence ? `<span${ed('propuesta.validez')}>${web && vig.vencida ? 'Venció el' : 'Válido hasta el'} ${esc(fechaLarga(vig.vence))}</span>` : ''}
+      ${web ? enlacePerfilHTML(compartida?.perfil) : ''}
       ${web ? '<button type="button" class="pie__pdf" data-accion="pdf">Descargar en PDF</button>' : ''}
       ${s.opciones.credito ? creditoHTML('presupuesto') : ''}
     </footer>`;
@@ -940,7 +947,9 @@ export const generarPropuestaHTML = (
         nav: 'Casos',
         editar: 'opciones.portafolioId',
         titulo: titulo('casos', pfAdjunto.titulo?.trim() || 'Trabajos y casos destacados'),
-        html: htmlPf
+        html: web && compartida?.perfil
+          ? `${htmlPf}<p class="pf-adjunto__perfil">${enlacePerfilHTML(compartida.perfil, 'Ver mi portfolio completo')}</p>`
+          : htmlPf
       });
     }
   }
@@ -1121,6 +1130,7 @@ export const generarPropuestaHTML = (
     <footer class="pie">
       ${e.nombre.trim() ? `<span class="pie__nombre"${ed('emisor.nombre')}>${esc(e.nombre)}</span>` : ''}
       ${contactos.map(x => `<span>${x}</span>`).join('')}
+      ${web ? enlacePerfilHTML(compartida?.perfil) : ''}
       ${web ? '<button type="button" class="pie__pdf" data-accion="pdf">Descargar en PDF</button>' : ''}
       ${s.opciones.credito ? creditoHTML('propuesta', web) : ''}
     </footer>`;

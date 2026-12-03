@@ -114,6 +114,10 @@ const TPL_PROYECTOS = `<div class="item">
         <span class="campo__etiqueta">Nombre del proyecto o caso</span>
         <input class="control" type="text" data-item-pf="titulo" placeholder="Ej.: Rediseño de tienda online / App Fintech (Concepto)">
       </label>
+      <label class="casilla campo--ancho">
+        <input type="checkbox" data-item-pf="oculto">
+        <span>Ocultar en la página pública (lo podés seguir sumando a tus propuestas)</span>
+      </label>
       <label class="campo">
         <span class="campo__etiqueta">Categoría o rol</span>
         <input class="control" type="text" data-item-pf="categoria" placeholder="Ej.: UX/UI &amp; Desarrollo">

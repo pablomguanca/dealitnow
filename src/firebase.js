@@ -494,6 +494,18 @@ const crearAteneaDB = () => {
     await _reautenticar(password);
     const uid = getUid();
 
+    // La página profesional (perfiles/, la escribe solo el servidor): se liberan sus direcciones.
+    try {
+      const token = await auth.currentUser.getIdToken();
+      await fetch('/api/activar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tipo: 'perfil', accion: 'borrar' })
+      });
+    } catch (e) {
+      console.warn('No se pudo borrar la página profesional:', e);
+    }
+
     // El perfil va primero: si las reglas no permiten borrar, falla antes de tocar
     // las propuestas. Y si algo falla después, el perfil se vuelve a crear al iniciar sesión.
     await deleteDoc(doc(db, 'users', uid));

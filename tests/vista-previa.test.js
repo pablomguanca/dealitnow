@@ -109,3 +109,64 @@ describe('vista previa del link', () => {
     expect(caido.codigo).toBe(302);
   });
 });
+
+describe('página profesional para buscadores y vista previa (/<slug>)', () => {
+  const contenido = {
+    emisor: { nombre: 'Pablo Guanca', rol: 'Diseñador UX', presentacion: 'Diseño <productos> digitales.', foto: LOGO, linkedin: 'linkedin.com/in/pablo', email: 'pablo@x.com' },
+    portafolio: { titulo: 'Diseño que vende', subtitulo: 'Producto y marca' },
+    proyectos: [{ titulo: 'Tienda Botánica', descripcion: 'E-commerce', categoria: 'UX' }],
+    serviciosWeb: [{ titulo: 'Auditoría UX', descripcion: 'En una semana' }]
+  };
+
+  it('responde título, descripción, canonical, Open Graph, datos estructurados y el texto de la página', async () => {
+    const db = crearDb({ 'perfiles/pablo-guanca': { publico: true, indexable: true, contenido } });
+    const res = await pedir(db, { tipo: 'perfil', slug: 'pablo-guanca' });
+    expect(res.codigo).toBe(200);
+    expect(res.cuerpo).toContain('<title>Pablo Guanca · Diseñador UX</title>');
+    expect(res.cuerpo).toContain('<link rel="canonical" href="https://dealit.com.ar/pablo-guanca">');
+    expect(res.cuerpo).toContain('content="index, follow, max-image-preview:large"');
+    expect(res.cuerpo).toContain('property="og:description" content="Producto y marca"');
+    expect(imagen(res.cuerpo)).toMatch(/^https:\/\/dealit\.com\.ar\/api\/vista-previa\?tipo=perfil&slug=pablo-guanca&imagen=1&v=[0-9a-f]{12}$/);
+    expect(res.cuerpo).toContain('"@type":"ProfilePage"');
+    expect(res.cuerpo).toContain('"sameAs":["https://linkedin.com/in/pablo"]');
+    expect(res.cuerpo).toContain('<h3>Tienda Botánica</h3>');
+    expect(res.cuerpo).toContain('Auditoría UX');
+    expect(res.cuerpo).toContain('Diseño &lt;productos&gt; digitales.');
+    // El email y el teléfono no van en el HTML para buscadores.
+    expect(res.cuerpo).not.toContain('pablo@x.com');
+  });
+
+  it('sin permiso para indexar, la marca noindex', async () => {
+    const db = crearDb({ 'perfiles/pablo-guanca': { publico: true, indexable: false, contenido } });
+    expect((await pedir(db, { tipo: 'perfil', slug: 'pablo-guanca' })).cuerpo).toContain('content="noindex, nofollow"');
+  });
+
+  it('una dirección inexistente, despublicada, reservada o inválida responde 404 con noindex', async () => {
+    const db = crearDb({ 'perfiles/despublicada': { publico: false, contenido } });
+    for (const slug of ['no-existe', 'despublicada', 'cuenta', 'a', '../x']) {
+      const res = await pedir(db, { tipo: 'perfil', slug });
+      expect(res.codigo, slug).toBe(404);
+      expect(res.cuerpo).toContain('noindex');
+    }
+  });
+
+  it('una dirección vieja o con mayúsculas redirige a la actual', async () => {
+    const db = crearDb({
+      'perfiles/vieja': { publico: true, redirige: 'pablo-guanca' },
+      'perfiles/pablo-guanca': { publico: true, contenido }
+    });
+    const vieja = await pedir(db, { tipo: 'perfil', slug: 'vieja' });
+    expect([vieja.codigo, vieja.cabeceras.Location]).toEqual([301, 'https://dealit.com.ar/pablo-guanca']);
+    const mayusculas = await pedir(db, { tipo: 'perfil', slug: 'Pablo-Guanca' });
+    expect([mayusculas.codigo, mayusculas.cabeceras.Location]).toEqual([301, 'https://dealit.com.ar/pablo-guanca']);
+  });
+
+  it('la foto de la página va recortada en un cuadrado chico', async () => {
+    const foto = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#336699' } }).png().toBuffer();
+    const db = crearDb({ 'perfiles/pablo-guanca': { publico: true, contenido } });
+    const res = await pedir(db, { tipo: 'perfil', slug: 'pablo-guanca', imagen: '1' }, async () => new Response(foto));
+    expect(res.cabeceras['Content-Type']).toBe('image/png');
+    const { width, height } = await sharp(res.cuerpo).metadata();
+    expect([width, height]).toEqual([240, 240]);
+  });
+});

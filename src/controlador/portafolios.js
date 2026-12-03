@@ -22,6 +22,7 @@ import { emisorDeCuenta } from './cuenta.js';
 import { disenoProPermitido } from './plan.js';
 import { dibujarMiniaturasPortafolio } from './galeria-portafolios.js';
 import { irRuta, mostrarVista, cerrarEdicion, cambiarPestana, clicComun } from './navegacion.js';
+import { renderPerfilPublico, reiniciarPerfil, instalarPerfilPublico } from './perfil-publico.js';
 
 let dejarDeEscucharPortafolios = null;
 
@@ -29,6 +30,7 @@ export const renderPanelPortafolios = () => {
   const elPortafolios = $('#portafolios');
   if (!elPortafolios || elPortafolios.hidden) return;
   dibujarMiniaturasPortafolio();
+  renderPerfilPublico();
   const { portafolios } = ctx;
   const campoBuscar = $('#portafolios-buscar');
   const filtro = sinAcentos(campoBuscar?.value.trim() || '');
@@ -85,6 +87,7 @@ export const escucharPortafoliosNube = () => {
 export const reiniciarPortafolios = () => {
   if (dejarDeEscucharPortafolios) { dejarDeEscucharPortafolios(); dejarDeEscucharPortafolios = null; }
   ctx.portafolios = [];
+  reiniciarPerfil();
   const elLista = $('#lista-portafolios');
   if (elLista) elLista.innerHTML = '';
 };
@@ -187,6 +190,7 @@ const borrarPortafolio = async id => {
 
 export const instalarPortafolios = () => {
   $('#portafolios-buscar')?.addEventListener('input', renderPanelPortafolios);
+  instalarPerfilPublico();
 
   registrarAcciones({
     'nuevo-portafolio': () => nuevoPortafolio(),

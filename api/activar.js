@@ -14,6 +14,11 @@
 // Con los planes apagados (ver _lib/planes-activos.js) los envíos se cuentan pero no se frenan.
 // Programa de Fundadores (src/fundadores.js): compartir una propuesta le da a la cuenta uno de
 // los cupos que queden (contador en fundadores/cupos) y responde su número en «fundador».
+// Página profesional (dealit.com.ar/<slug>): { tipo: 'perfil', accion } con accion `estado`,
+// `disponible` (slug), `publicar` (slug, portafolioId, indexable, enPropuestas), `despublicar`
+// y `borrar` (al borrar la cuenta). Va acá por el límite de funciones de Vercel; la lógica está
+// en _lib/perfiles.js. Al compartir una propuesta se le escribe `perfil` (la dirección de la
+// página, si está publicada y el dueño la quiere en sus propuestas).
 import { ID_PROPUESTA } from '../src/aceptacion.js';
 import { esFundador, proximoCupo } from '../src/fundadores.js';
 import {
@@ -23,6 +28,7 @@ import { FieldValue, firestore, sesionDeLaSolicitud } from './_lib/firebase-admi
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { ErrorHttp, fallar, leerPost, responder } from './_lib/http.js';
 import { crearLimitador } from './_lib/limite-frecuencia.js';
+import { crearPerfiles } from './_lib/perfiles.js';
 
 // Lo que ve el cliente: congelado en Gratis, en vivo con Pro.
 const versionDelLink = (pro, payload) => (pro
@@ -52,9 +58,44 @@ const activarPortafolio = async ({ db, uid, id, pro, reemplazar }) => {
   return { primeraVez: false, usados: 0, pro };
 };
 
-export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Date(), limitar = async () => ({ pasa: true }) }) => async (req, res) => {
+const ACCIONES_PERFIL = ['estado', 'disponible', 'publicar', 'despublicar', 'borrar'];
+
+const atenderPerfil = async ({ db, perfiles, cuerpo, sesion, planesActivos, momento }) => {
+  const { uid } = sesion;
+  if (cuerpo.accion === 'estado') return perfiles.estado(uid);
+  if (cuerpo.accion === 'disponible') return perfiles.disponible(uid, String(cuerpo.slug || '').slice(0, 80));
+  if (cuerpo.accion === 'despublicar') return perfiles.despublicar(uid);
+  if (cuerpo.accion === 'borrar') return perfiles.borrar(uid);
+  const snapPlan = await db().collection('planes').doc(uid).get();
+  const pro = esPro(snapPlan.exists ? snapPlan.data() : {}, momento) || !planesActivos(sesion.email);
+  return perfiles.publicar({
+    uid,
+    pro,
+    slug: String(cuerpo.slug || '').slice(0, 80),
+    portafolioId: cuerpo.portafolioId,
+    indexable: cuerpo.indexable !== false,
+    enPropuestas: cuerpo.enPropuestas !== false
+  });
+};
+
+export const crearHandler = ({
+  db, sesionDe, planesActivos, ahora = () => new Date(), limitar = async () => ({ pasa: true }),
+  marcaTiempo = () => FieldValue.serverTimestamp()
+}) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
+  const perfiles = crearPerfiles({ db, marcaTiempo });
+  if (cuerpo.tipo === 'perfil') {
+    if (!ACCIONES_PERFIL.includes(cuerpo.accion)) return responder(res, 400, { error: 'accion-invalida' });
+    try {
+      const sesion = await sesionDe(req);
+      if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
+      await limitar({ endpoint: 'perfil', uid: sesion.uid, siFalla: null });
+      return responder(res, 200, await atenderPerfil({ db, perfiles, cuerpo, sesion, planesActivos, momento: ahora() }));
+    } catch (e) {
+      return fallar(res, e);
+    }
+  }
   if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
   const esPortafolio = cuerpo.tipo === 'portafolio';
 
@@ -74,6 +115,8 @@ export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Da
       return responder(res, 200, { ...resultado, limite: pro ? null : LIMITE_PORTAFOLIOS_GRATIS });
     }
 
+    // La página profesional del dueño, para el link en la propuesta (si falla, va sin link).
+    const perfil = await perfiles.slugParaPropuestas(uid).catch(() => null);
     const refPropuesta = db().collection('proposals').doc(cuerpo.id);
     const refCupos = db().collection('fundadores').doc('cupos');
     const resultado = await db().runTransaction(async tx => {
@@ -90,11 +133,11 @@ export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Da
 
       // Aceptada: el cliente ve lo que aceptó, no se toca.
       if (doc.aceptacion) {
-        if (doc.publico !== true || doc.marca !== !pro) tx.update(refPropuesta, { publico: true, marca: !pro });
+        if (doc.publico !== true || doc.marca !== !pro || (doc.perfil || null) !== perfil) tx.update(refPropuesta, { publico: true, marca: !pro, perfil });
         return { primeraVez: false, usados, pro };
       }
 
-      const cambios = { publico: true, ...versionDelLink(pro, payload), updatedAt: FieldValue.serverTimestamp() };
+      const cambios = { publico: true, ...versionDelLink(pro, payload), perfil, updatedAt: FieldValue.serverTimestamp() };
       if (!pro) {
         if (usosPro(payload).length) throw new ErrorHttp(403, 'diseno-pro');
         if (!tieneCliente(payload)) throw new ErrorHttp(400, 'sin-cliente');

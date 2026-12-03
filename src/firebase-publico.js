@@ -7,6 +7,10 @@ import { firebaseConfig, PREFIJO_URL_LOGO } from './firebase-config.js';
 import { contenidoDelLink } from './planes.js';
 import { respuestaPublica } from './respuestas.js';
 import { pagoPublico } from './pagos.js';
+import { validarSlug } from './slug.js';
+
+// La página profesional del dueño (la escribe api/activar al compartir), si es una dirección válida.
+const perfilDe = datos => (typeof datos.perfil === 'string' && !validarSlug(datos.perfil) ? datos.perfil : null);
 
 const crearAteneaPublico = () => {
   const app = initializeApp(firebaseConfig);
@@ -24,7 +28,24 @@ const crearAteneaPublico = () => {
 
   const obtenerPublica = async id => {
     const datos = await leerPublico('proposals', id);
-    return datos ? { payload: contenidoDelLink(datos), aceptacion: datos.aceptacion || null, marca: datos.marca === true, respuesta: respuestaPublica(datos), pago: pagoPublico(datos.pago) } : null;
+    return datos ? { payload: contenidoDelLink(datos), aceptacion: datos.aceptacion || null, marca: datos.marca === true, respuesta: respuestaPublica(datos), pago: pagoPublico(datos.pago), perfil: perfilDe(datos) } : null;
+  };
+
+  // Página profesional (dealit.com.ar/<slug>): la copia publicada que arma el servidor, o la
+  // dirección nueva si esta es una vieja. Las reglas solo la dejan leer si está publicada.
+  const obtenerPerfil = async slug => {
+    try {
+      const snap = await getDoc(doc(db, 'perfiles', slug));
+      if (!snap.exists()) return null;
+      const d = snap.data();
+      if (typeof d.redirige === 'string') return { redirige: d.redirige };
+      return d.contenido && typeof d.contenido === 'object'
+        ? { contenido: d.contenido, marca: d.marca === true, indexable: d.indexable !== false }
+        : null;
+    } catch (e) {
+      if (e.code === 'permission-denied') return null;
+      throw e;
+    }
   };
 
   const obtenerPortafolioPublico = async id => {
@@ -47,7 +68,8 @@ const crearAteneaPublico = () => {
     auth: { tokenDeSesion },
     logos: { prefijoURL: PREFIJO_URL_LOGO },
     proposals: { obtenerPublica },
-    portfolios: { obtenerPublico: obtenerPortafolioPublico }
+    portfolios: { obtenerPublico: obtenerPortafolioPublico },
+    perfiles: { obtener: obtenerPerfil }
   };
 };
 

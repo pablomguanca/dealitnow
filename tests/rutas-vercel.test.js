@@ -4,7 +4,7 @@ import { leerCookies, resolverRuta } from '../src/lib/rutas-vercel.js';
 
 const VERCEL = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const ir = (ruta, { query = '', cookie = '' } = {}) =>
-  resolverRuta(VERCEL, { ruta, query: new URLSearchParams(query), cookies: leerCookies(cookie) });
+  resolverRuta(VERCEL, { ruta, query: new URLSearchParams(query), cookies: leerCookies(cookie), esArchivo: r => ['/app', '/inicio', '/terminos', '/privacidad'].includes(r) });
 
 describe('rutas de vercel.json', () => {
   it('la raíz muestra la landing a quien llega por primera vez', () => {
@@ -57,5 +57,42 @@ describe('rutas de vercel.json', () => {
   it('las páginas sueltas siguen como están', () => {
     expect(ir('/terminos')).toBeNull();
     expect(ir('/privacidad')).toBeNull();
+  });
+});
+
+describe('rutas de la página profesional (/<slug>)', () => {
+  const ARCHIVOS = new Set(['/app', '/inicio', '/terminos', '/privacidad']);
+  const esArchivo = ruta => ARCHIVOS.has(ruta);
+  const ir2 = (ruta, cabeceras = {}) => resolverRuta(VERCEL, { ruta, cabeceras, esArchivo });
+
+  it('una dirección va a la app (con mayúsculas también: la app la corrige)', () => {
+    expect(ir2('/pablo-guanca')).toEqual({ destino: '/app' });
+    expect(ir2('/Pablo-Guanca')).toEqual({ destino: '/app' });
+  });
+
+  it('las páginas sueltas y las rutas de la app no cambian', () => {
+    expect(ir2('/inicio')).toBeNull();
+    expect(ir2('/terminos')).toBeNull();
+    expect(ir2('/instalar')).toEqual({ destino: '/inicio' });
+    expect(ir2('/')).toEqual({ destino: '/inicio' });
+  });
+
+  it('lo que no puede ser una dirección no se reescribe', () => {
+    expect(ir2('/favicon.ico')).toBeNull();
+    expect(ir2('/ab')).toBeNull();
+    expect(ir2('/a/b/c')).toBeNull();
+    expect(ir2(`/${'a'.repeat(41)}`)).toBeNull();
+  });
+
+  it('los buscadores y los lectores de vista previa reciben el HTML del servidor', () => {
+    for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'WhatsApp/2.24.1.6 A', 'Mozilla/5.0 (compatible; bingbot/2.0)']) {
+      expect(ir2('/pablo-guanca', { 'user-agent': ua })).toEqual({ destino: '/api/vista-previa?tipo=perfil&slug=pablo-guanca' });
+    }
+    // Las rutas de la app no: van antes.
+    expect(ir2('/empezar', { 'user-agent': 'Googlebot/2.1' })).toEqual({ destino: '/app' });
+  });
+
+  it('el sitemap de las páginas va a la función', () => {
+    expect(ir2('/sitemap-perfiles.xml')).toEqual({ destino: '/api/vista-previa?tipo=sitemap' });
   });
 });

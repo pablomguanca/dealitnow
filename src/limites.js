@@ -27,6 +27,9 @@ export const LIMITES = {
   'mp-estado': [['ip', 120, 10 * MINUTO]],
   // Con cuenta.
   activar: [['cuenta', 30, MINUTO]],
+  // Página profesional (api/activar con tipo 'perfil'): sobre todo, ver si una dirección está
+  // libre mientras se escribe. Acota que alguien recorra direcciones con un script.
+  perfil: [['cuenta', 40, MINUTO], ['cuenta', 400, DIA]],
   suscripcion: [['cuenta', 5, 10 * MINUTO]],
   'push-prueba': [['cuenta', 5, 10 * MINUTO]]
 };

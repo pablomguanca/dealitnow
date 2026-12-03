@@ -2690,3 +2690,201 @@ body.invitado.guia-activa .editor__invitado,
     font-size: 0.75rem;
   }
 }
+
+// ---------- Página profesional (dealit.com.ar/<slug>) en «Mis portfolios» ----------
+.perfil-publico {
+  margin: 0 0 1.8rem;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--superficie-borde);
+  border-radius: var(--radio-l);
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--dorado-fondo), transparent 55%),
+    var(--superficie);
+
+  &__cab {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.1rem;
+  }
+
+  &__etiqueta {
+    margin: 0 0 0.2rem;
+    color: var(--dorado-papel);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__titulo {
+    margin: 0 0 0.35rem;
+    color: var(--marfil);
+    font-size: 1.15rem;
+  }
+
+  &__bajada,
+  &__nota {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--marfil-apagado);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  &__nota {
+    margin-top: 0.9rem;
+    color: var(--marfil-tenue);
+    font-size: 0.8rem;
+  }
+
+  &__estado {
+    flex-shrink: 0;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--superficie-borde);
+    border-radius: 999px;
+    color: var(--marfil-apagado);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &[data-estado='publicada'] {
+      border-color: transparent;
+      background: var(--dorado-tenue);
+      color: var(--dorado-papel);
+
+      &::before {
+        content: '';
+        display: inline-block;
+        width: 0.45rem;
+        height: 0.45rem;
+        margin-right: 0.4rem;
+        border-radius: 50%;
+        background: var(--dorado);
+        vertical-align: 0.05rem;
+      }
+    }
+  }
+
+  &__form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 0.9rem 1.2rem;
+    align-items: start;
+
+    .campo--ancho {
+      grid-column: auto;
+    }
+  }
+
+  &__url {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--superficie-borde);
+    border-radius: var(--radio-m);
+    background: var(--negro);
+    overflow: hidden;
+
+    &:focus-within {
+      border-color: var(--dorado);
+      box-shadow: 0 0 0 3px var(--dorado-tenue);
+    }
+
+    .control {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      font-weight: 600;
+    }
+  }
+
+  &__dominio {
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 0.75rem;
+    color: var(--marfil-tenue);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  &__ayuda {
+    min-height: 1.2em;
+    margin: 0.35rem 0 0;
+    color: var(--marfil-tenue);
+    font-size: 0.8rem;
+
+    &[data-tipo='ok'] {
+      color: var(--dorado-papel);
+    }
+
+    &[data-tipo='error'] {
+      color: var(--peligro);
+    }
+  }
+
+  &__sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-top: 0.4rem;
+
+    > span {
+      color: var(--marfil-tenue);
+      font-size: 0.8rem;
+    }
+  }
+
+  &__casillas {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 0.5rem;
+  }
+
+  &__aviso {
+    margin: 1rem 0 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radio-m);
+    background: var(--dorado-fondo);
+    color: var(--marfil);
+    font-size: 0.85rem;
+  }
+
+  &__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    margin-top: 1.1rem;
+  }
+
+  &__despublicar {
+    margin-left: auto;
+    color: var(--peligro);
+  }
+
+  @media (max-width: 720px) {
+    padding: 1.1rem 1rem;
+
+    &__cab {
+      flex-direction: column-reverse;
+      gap: 0.6rem;
+    }
+
+    &__form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__acciones .boton {
+      flex: 1 1 auto;
+    }
+
+    &__despublicar {
+      margin-left: 0;
+    }
+  }
+}

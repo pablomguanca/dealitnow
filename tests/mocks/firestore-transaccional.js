@@ -35,6 +35,7 @@ export const crearFirestore = ({ docs = {}, intentos = 5 } = {}) => {
     return {
       exists: !!e,
       id: ruta.split('/').at(-1),
+      ref: documento(ruta),
       data: () => (e ? structuredClone(e.datos) : undefined),
       get: campo => e?.datos?.[campo]
     };
@@ -54,9 +55,18 @@ export const crearFirestore = ({ docs = {}, intentos = 5 } = {}) => {
     .filter(r => r.startsWith(`${ruta}/`) && !r.slice(ruta.length + 1).includes('/'))
     .map(snap);
 
+  // where('campo', '==', valor) filtra (los demás operadores no se usan en los tests).
   const coleccion = ruta => {
-    const consulta = { where: () => consulta, orderBy: () => consulta, limit: () => consulta, get: async () => { await ceder(); return { docs: docsDe(ruta) }; } };
-    return { ...consulta, doc: id => documento(`${ruta}/${id}`) };
+    const armar = (filtros = []) => {
+      const consulta = {
+        where: (campo, op, valor) => armar([...filtros, op === '==' ? d => d.get(campo) === valor : () => true]),
+        orderBy: () => consulta,
+        limit: () => consulta,
+        get: async () => { await ceder(); return { docs: docsDe(ruta).filter(d => filtros.every(f => f(d))) }; }
+      };
+      return consulta;
+    };
+    return { ...armar(), doc: id => documento(`${ruta}/${id}`) };
   };
   const documento = ruta => ({
     ruta,
@@ -64,7 +74,8 @@ export const crearFirestore = ({ docs = {}, intentos = 5 } = {}) => {
     collection: nombre => coleccion(`${ruta}/${nombre}`),
     get: async () => { await ceder(); return snap(ruta); },
     set: async (valor, opciones) => { await ceder(); escribir(ruta, valor, opciones); },
-    update: async valor => { await ceder(); actualizar(ruta, valor); }
+    update: async valor => { await ceder(); actualizar(ruta, valor); },
+    delete: async () => { await ceder(); store.delete(ruta); }
   });
 
   const runTransaction = async fn => {
@@ -79,7 +90,8 @@ export const crearFirestore = ({ docs = {}, intentos = 5 } = {}) => {
           return snap(ref.ruta);
         },
         set: (ref, valor, opciones) => { escrituras.push(() => escribir(ref.ruta, valor, opciones)); },
-        update: (ref, valor) => { escrituras.push(() => actualizar(ref.ruta, valor)); }
+        update: (ref, valor) => { escrituras.push(() => actualizar(ref.ruta, valor)); },
+        delete: ref => { escrituras.push(() => store.delete(ref.ruta)); }
       };
       const resultado = await fn(tx);
       await ceder();

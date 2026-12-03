@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/sitemap-perfiles.xml",
+      "destination": "/api/vista-previa?tipo=sitemap"
+    },
+    {
       "source": "/__/auth/:path*",
       "destination": "https://dealit-7f735.firebaseapp.com/__/auth/:path*"
     },
@@ -148,6 +152,21 @@
     },
     {
       "source": "/portafolio/:id",
+      "destination": "/app"
+    },
+    {
+      "source": "/:slug([A-Za-z0-9-]{3,40})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterest|SkypeUriPreview|Applebot|redditbot|vkShare|Viber|Embedly|Iframely|Google-InspectionTool|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*"
+        }
+      ],
+      "destination": "/api/vista-previa?tipo=perfil&slug=:slug"
+    },
+    {
+      "source": "/:slug([A-Za-z0-9-]{3,40})",
       "destination": "/app"
     }
   ],

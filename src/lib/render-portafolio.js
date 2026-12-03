@@ -102,7 +102,8 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
   // del editor.
   const clave = (lista, arr) => (item, campo) => ed(`pf:${lista}:${arr.indexOf(item)}${campo ? `:${campo}` : ''}`);
 
-  const proyectos = s.proyectos.filter(proyectoConContenido);
+  // Los ocultos no van en la página; en el editor se ven, marcados, para poder encontrarlos.
+  const proyectos = s.proyectos.filter(p => proyectoConContenido(p) && (editable || !p.oculto));
   const especialidades = s.especialidades.filter(x => x.texto.trim());
   const galeria = (s.galeria || []).filter(g => g && g.imagen);
   const servicios = (s.serviciosWeb || []).filter(sw => sw && (sw.titulo.trim() || sw.descripcion.trim() || sw.imagen));
@@ -245,7 +246,8 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       const afiche = !imagenPrincipal;
       const pieAfiche = p.subtitulo.trim() || p.categoria.trim() || 'Proyecto';
       return `
-        <article class="pf-caso${afiche ? ' pf-caso--afiche' : ''}" id="pf-caso-${i + 1}"${kp(p)}>
+        <article class="pf-caso${afiche ? ' pf-caso--afiche' : ''}${p.oculto ? ' pf-caso--oculto' : ''}" id="pf-caso-${i + 1}"${kp(p)}>
+          ${p.oculto ? '<p class="pf-caso__oculto">Oculto en la página pública</p>' : ''}
           <div class="pf-caso__media">${afiche
             ? `<div class="pf-caso__afiche" aria-hidden="true"><span class="pf-caso__afiche-num">${dosDigitos(i + 1)}</span><span class="pf-caso__afiche-pie">${esc(pieAfiche)}</span></div>`
             : `${media}${tiraExtras}`}</div>

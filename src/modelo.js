@@ -1202,7 +1202,10 @@ export const LISTAS_PORTAFOLIO = {
       disposicionFotos: 'grilla',
       encuadre: 'centro',
       enlace: '',
-      textoEnlace: 'Ver proyecto'
+      textoEnlace: 'Ver proyecto',
+      // No se muestra en la página del portfolio (link y página profesional) ni se publica;
+      // sí se puede elegir para una propuesta.
+      oculto: false
     })
   },
   especialidades: {
@@ -1885,6 +1888,7 @@ export const normalizarPortafolio = (datos, { logoValido = logo => /^data:image\
       p[k] = texto(p[k]);
     });
     if (!p.textoEnlace.trim()) p.textoEnlace = 'Ver proyecto';
+    p.oculto = p.oculto === true;
     p.proporcion = PROPORCIONES_IMAGEN[p.proporcion] ? p.proporcion : 'panoramica';
     p.disposicionFotos = disposicionValida(p.disposicionFotos);
     p.encuadre = encuadreValido(p.encuadre);

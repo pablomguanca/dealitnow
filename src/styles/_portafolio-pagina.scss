@@ -1370,3 +1370,29 @@
     box-shadow: 0 0 0 0.45em rgba(34, 197, 94, 0);
   }
 }
+
+// Proyecto oculto en la página pública: solo se ve en el editor, marcado y apagado.
+.pf-caso--oculto {
+  position: relative;
+  opacity: 0.45;
+
+  > *:not(.pf-caso__oculto) {
+    filter: grayscale(0.6);
+  }
+}
+
+.pf-caso__oculto {
+  position: absolute;
+  z-index: 2;
+  top: 0.8em;
+  left: 0.8em;
+  margin: 0;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  background: var(--d-texto);
+  color: var(--d-fondo, #fff);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

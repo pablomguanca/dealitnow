@@ -3,12 +3,16 @@
 // servidor. Sirve para probar la app de punta a punta sin tocar Firebase.
 //   /                 → el dueño, con sesión iniciada
 //   /p/DEMO0000000000000001 → el cliente, sin sesión (abrilo en otra pestaña)
+//   /<dirección>            → la página profesional publicada desde «Mis portfolios»
+//                             (/estudio-ocupado está tomada por otra cuenta, para probarlo)
 // Para empezar de cero: localStorage.removeItem('dealit-demo') y recargar.
 import { validarAceptacion } from '../../src/aceptacion.js';
 import { respuestaPublica, validarPedidoCambio, validarRechazo } from '../../src/respuestas.js';
 import { ejemplo, normalizarCobro, normalizarDatosCobro, usaTransferencia } from '../../src/modelo.js';
 import { LIMITE_ENVIOS_GRATIS, clienteDe, contenidoDelLink, enviosDelMes, esPro, mesDe, mismoCliente, tieneCliente, usosPro } from '../../src/planes.js';
 import { pagoEsperado, pagoPublico, resumenDePropuesta } from '../../src/pagos.js';
+import { contenidoPublico } from '../../src/perfiles.js';
+import { slugDeRuta, sugerirSlugs, validarSlug } from '../../src/slug.js';
 
 const CLAVE = 'dealit-demo';
 const ID_DEMO = 'DEMO0000000000000001';
@@ -68,7 +72,7 @@ const emitir = () => {
 };
 window.addEventListener('storage', e => { if (e.key === CLAVE) emitir(); });
 
-const esCliente = location.pathname.startsWith('/p/');
+const esCliente = location.pathname.startsWith('/p/') || location.pathname.startsWith('/portafolio/') || !!slugDeRuta(location.pathname);
 // Sin sesión al empezar si se cerró sesión antes (para probar el editor sin cuenta).
 const USUARIO = { uid: UID, email: 'demo@dealit.test', displayName: 'Cuenta demo', emailVerified: true };
 let usuario = esCliente || localStorage.getItem(CLAVE + ':sin-sesion') ? null : USUARIO;
@@ -80,6 +84,25 @@ const actualizarDoc = (id, cambios) => {
   if (!docs[id]) throw Object.assign(new Error('not-found'), { code: 'not-found' });
   Object.assign(docs[id], cambios, { updatedAt: new Date().toISOString() });
   guardar(docs);
+};
+
+// Portfolios (portfolios/{id}) y páginas profesionales (perfiles/{slug}, en producción las
+// escribe solo el servidor). Los ids de portfolio tienen 20 caracteres, como en Firestore.
+const leerPf = () => JSON.parse(localStorage.getItem(`${CLAVE}:portafolios`) || '{}');
+const oyentesPf = new Set();
+const emitirPf = () => {
+  const docs = Object.entries(leerPf()).filter(([, d]) => d.userId === UID).map(([id, d]) => comoFirestore(id, d));
+  setTimeout(() => oyentesPf.forEach(cb => cb(docs)), 20);
+};
+const guardarPf = docs => {
+  localStorage.setItem(`${CLAVE}:portafolios`, JSON.stringify(docs));
+  emitirPf();
+};
+const PERFIL_AJENO = { 'estudio-ocupado': { userId: 'otra-cuenta', publico: true, contenido: { emisor: { nombre: 'Otro estudio' }, portafolio: { titulo: 'Otro estudio' } } } };
+const leerPerfiles = () => ({ ...PERFIL_AJENO, ...JSON.parse(localStorage.getItem(`${CLAVE}:perfiles`) || '{}') });
+const guardarPerfiles = docs => {
+  const propios = Object.fromEntries(Object.entries(docs).filter(([slug]) => !PERFIL_AJENO[slug]));
+  localStorage.setItem(`${CLAVE}:perfiles`, JSON.stringify(propios));
 };
 
 export const AteneaDB = {
@@ -149,11 +172,44 @@ export const AteneaDB = {
       const d = leer()[id];
       if (!d || d.publico !== true) return null;
       const doc = comoFirestore(id, d);
-      return { payload: contenidoDelLink(doc), aceptacion: doc.aceptacion || null, marca: d.marca === true, respuesta: respuestaPublica(doc), pago: pagoPublico(doc.pago) };
+      return { payload: contenidoDelLink(doc), aceptacion: doc.aceptacion || null, marca: d.marca === true, respuesta: respuestaPublica(doc), pago: pagoPublico(doc.pago), perfil: d.perfil || null };
     },
     actualizar: async (id, cambios) => actualizarDoc(id, cambios),
     borrar: async id => { const docs = leer(); delete docs[id]; guardar(docs); localStorage.removeItem(`${CLAVE}:versiones:proposals:${id}`); },
     escuchar: cb => { oyentes.add(cb); emitir(); return () => oyentes.delete(cb); }
+  },
+  portfolios: {
+    nuevoId: () => `DEMOPF${String(Date.now()).slice(-10)}${String(++n).padStart(4, '0')}`,
+    crear: async (datos, id) => {
+      const docs = leerPf();
+      const ahora = new Date().toISOString();
+      docs[id] = { title: '', subtitle: '', projectCount: 0, theme: 'elegante-oscuro', payload: {}, publico: false, ...datos, userId: UID, createdAt: ahora, updatedAt: ahora };
+      guardarPf(docs);
+      return id;
+    },
+    obtener: async id => (leerPf()[id] ? comoFirestore(id, leerPf()[id]) : null),
+    obtenerPublico: async id => {
+      const d = leerPf()[id];
+      return d && d.publico === true ? { payload: contenidoDelLink(d), marca: d.marca === true } : null;
+    },
+    listar: async () => Object.entries(leerPf()).map(([id, d]) => comoFirestore(id, d)),
+    actualizar: async (id, cambios) => {
+      const docs = leerPf();
+      if (!docs[id]) throw Object.assign(new Error('not-found'), { code: 'not-found' });
+      Object.assign(docs[id], cambios, { updatedAt: new Date().toISOString() });
+      guardarPf(docs);
+    },
+    borrar: async id => { const docs = leerPf(); delete docs[id]; guardarPf(docs); },
+    escuchar: cb => { oyentesPf.add(cb); emitirPf(); return () => oyentesPf.delete(cb); }
+  },
+  // Como src/firebase-publico.js: solo las publicadas.
+  perfiles: {
+    obtener: async slug => {
+      const d = leerPerfiles()[slug];
+      if (!d || d.publico !== true) return null;
+      if (d.redirige) return { redirige: d.redirige };
+      return d.contenido ? { contenido: d.contenido, marca: d.marca === true, indexable: d.indexable !== false } : null;
+    }
   }
 };
 export const AteneaDBError = null;
@@ -326,6 +382,70 @@ window.fetch = async (url, opciones = {}) => {
       limite: esPro(plan) ? null : 3
     });
   }
+  // Página profesional, como api/_lib/perfiles.js.
+  if (ruta === '/api/activar' && cuerpo.tipo === 'perfil') {
+    if (!uid) return respuesta(401, { error: 'sin-sesion' });
+    const perfiles = leerPerfiles();
+    const propios = Object.entries(perfiles).filter(([, d]) => d.userId === uid);
+    const principal = propios.find(([, d]) => !d.redirige);
+    const resumen = (slug, d) => ({ slug, portafolioId: d.portafolioId, publico: d.publico === true, indexable: d.indexable !== false, enPropuestas: d.enPropuestas !== false, marca: d.marca === true, publicadoEn: d.publicadoEn || null });
+    const marcarPropuestas = slug => {
+      const todas = leer();
+      Object.values(todas).forEach(d => { if (d.userId === uid && d.publico === true) d.perfil = slug; });
+      guardar(todas);
+    };
+    if (cuerpo.accion === 'estado') return respuesta(200, { perfil: principal ? resumen(...principal) : null });
+    if (cuerpo.accion === 'disponible') {
+      const motivo = validarSlug(cuerpo.slug);
+      if (motivo) return respuesta(200, { disponible: false, motivo });
+      const libre = s => !perfiles[s] || perfiles[s].userId === uid;
+      return respuesta(200, libre(cuerpo.slug) ? { disponible: true } : { disponible: false, motivo: 'ocupada', sugerencias: sugerirSlugs(cuerpo.slug).filter(libre).slice(0, 3) });
+    }
+    if (cuerpo.accion === 'despublicar') {
+      if (!principal) return respuesta(200, { perfil: null });
+      const [slug, d] = principal;
+      delete d.contenido;
+      d.publico = false;
+      guardarPerfiles(perfiles);
+      marcarPropuestas(null);
+      return respuesta(200, { perfil: resumen(slug, d) });
+    }
+    if (cuerpo.accion === 'publicar') {
+      const slug = cuerpo.slug;
+      const motivo = validarSlug(slug);
+      if (motivo) return respuesta(400, { error: 'slug-invalido', detalle: motivo });
+      if (perfiles[slug] && perfiles[slug].userId !== uid) return respuesta(409, { error: 'slug-ocupado', detalle: 'ocupada' });
+      const pf = leerPf()[cuerpo.portafolioId];
+      if (!pf) return respuesta(404, { error: 'no-existe' });
+      const pro = esPro(leerPlan());
+      if (!pro && usosPro(pf.payload, { esPortafolio: true }).length) return respuesta(403, { error: 'diseno-pro' });
+      const ahora = new Date().toISOString();
+      propios.filter(([s]) => s !== slug).forEach(([s]) => { perfiles[s] = { userId: uid, redirige: slug, publico: true, actualizado: ahora }; });
+      perfiles[slug] = { userId: uid, portafolioId: cuerpo.portafolioId, publico: true, indexable: cuerpo.indexable !== false, enPropuestas: cuerpo.enPropuestas !== false, marca: !pro, contenido: contenidoPublico(pf.payload), publicadoEn: ahora };
+      guardarPerfiles(perfiles);
+      marcarPropuestas(cuerpo.enPropuestas !== false ? slug : null);
+      return respuesta(200, { perfil: resumen(slug, perfiles[slug]) });
+    }
+    if (cuerpo.accion === 'borrar') {
+      guardarPerfiles(Object.fromEntries(Object.entries(perfiles).filter(([, d]) => d.userId !== uid)));
+      return respuesta(200, { borrados: propios.length });
+    }
+    return respuesta(400, { error: 'accion-invalida' });
+  }
+  // Link del portfolio, como api/activar (en la demo, sin el límite de un portfolio activo).
+  if (ruta === '/api/activar' && cuerpo.tipo === 'portafolio') {
+    if (!uid) return respuesta(401, { error: 'sin-sesion' });
+    const pfs = leerPf();
+    const pf = pfs[cuerpo.id];
+    if (!pf) return respuesta(404, { error: 'no-existe' });
+    const pro = esPro(leerPlan());
+    if (!pro && usosPro(pf.payload, { esPortafolio: true }).length) return respuesta(403, { error: 'diseno-pro' });
+    Object.assign(pf, { publico: true, marca: !pro, updatedAt: new Date().toISOString() });
+    if (pro) delete pf.publicado;
+    else pf.publicado = structuredClone(pf.payload);
+    guardarPf(pfs);
+    return respuesta(200, { primeraVez: false, usados: 0, pro, limite: pro ? null : 1 });
+  }
   if (ruta === '/api/activar') {
     if (!uid) return respuesta(401, { error: 'sin-sesion' });
     if (!doc) return respuesta(404, { error: 'no-existe' });
@@ -347,7 +467,8 @@ window.fetch = async (url, opciones = {}) => {
       doc.publicado = structuredClone(doc.payload);
     } else delete doc.publicado;
     const actualizada = doc.publico === true;
-    Object.assign(doc, { publico: true, marca: !pro, updatedAt: new Date().toISOString() });
+    const principal = Object.entries(leerPerfiles()).find(([, d]) => d.userId === uid && !d.redirige && d.publico === true && d.enPropuestas !== false);
+    Object.assign(doc, { publico: true, marca: !pro, perfil: principal ? principal[0] : null, updatedAt: new Date().toISOString() });
     if (!doc.status || doc.status === 'draft') doc.status = 'sent';
     if (primeraVez) doc.enviadaEn = new Date().toISOString();
     guardar(docs);

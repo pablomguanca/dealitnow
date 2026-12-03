@@ -15,6 +15,8 @@ import { firestore } from './_lib/firebase-admin.js';
 import { urlAppDe } from './_lib/avisos.js';
 import { contenidoDelLink } from '../src/planes.js';
 import { ID_PROPUESTA } from '../src/aceptacion.js';
+import { descripcionPerfil, proyectosVisibles, tituloPerfil } from '../src/perfiles.js';
+import { validarSlug } from '../src/slug.js';
 
 const TIPOS = {
   propuesta: {
@@ -91,7 +93,182 @@ const descargar = async (fetchFn, url) => {
   return datos;
 };
 
+// ---------- Página profesional (dealit.com.ar/<slug>) ----------
+// vercel.json manda acá a los lectores de vista previa y a los buscadores (Googlebot, Bing…)
+// cuando piden /<slug>: reciben el HTML con título, descripción, imagen, canonical, datos
+// estructurados y el texto de la página (lo mismo que ve una persona, sin JavaScript). Las
+// personas abren la app. Con &imagen=1, la foto (o el logo) en un cuadrado chico.
+
+const urlExterna = v => {
+  const t = String(v || '').trim();
+  if (!t || /\s/.test(t) || t.length > 300) return '';
+  const url = /^https?:\/\//i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(t) ? `https://${t}` : '';
+  try { return url && ['http:', 'https:'].includes(new URL(url).protocol) ? url : ''; } catch { return ''; }
+};
+
+const PERFIL_NO_EXISTE = { estado: 404, titulo: 'Página no encontrada · Dealit', descripcion: 'Esta dirección no tiene una página publicada.' };
+
+export const htmlPerfil = ({ contenido, slug, url, imagen, cuadrada, indexable }) => {
+  const e = contenido?.emisor || {};
+  const pf = contenido?.portafolio || {};
+  const titulo = tituloPerfil(contenido);
+  const descripcion = descripcionPerfil(contenido);
+  const proyectos = proyectosVisibles(contenido).slice(0, 30);
+  const servicios = (Array.isArray(contenido?.serviciosWeb) ? contenido.serviciosWeb : []).filter(s => s?.titulo?.trim()).slice(0, 20);
+  const redes = [e.web, e.linkedin, e.behance, e.github, e.instagram].map(urlExterna).filter(Boolean);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url,
+    name: titulo,
+    description: descripcion,
+    mainEntity: {
+      '@type': 'Person',
+      name: String(e.nombre || pf.titulo || slug).trim(),
+      ...(e.rol?.trim() ? { jobTitle: e.rol.trim() } : {}),
+      ...(e.ubicacion?.trim() ? { address: { '@type': 'PostalAddress', addressLocality: e.ubicacion.trim() } } : {}),
+      ...(redes.length ? { sameAs: redes } : {}),
+      ...(cuadrada ? { image: imagen } : {})
+    }
+  };
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(titulo)}</title>
+<meta name="robots" content="${indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'}">
+<meta name="description" content="${esc(descripcion)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Dealit">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descripcion)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(imagen)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="${cuadrada ? LADO_IMAGEN : LADO_ICONO}">
+<meta property="og:image:height" content="${cuadrada ? LADO_IMAGEN : LADO_ICONO}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(titulo)}">
+<meta name="twitter:description" content="${esc(descripcion)}">
+<meta name="twitter:image" content="${esc(imagen)}">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<main>
+<h1>${esc(String(e.nombre || pf.titulo || '').trim() || titulo)}</h1>
+${e.rol?.trim() ? `<p>${esc(e.rol.trim())}</p>` : ''}
+${pf.titulo?.trim() && e.nombre?.trim() ? `<h2>${esc(pf.titulo.trim())}</h2>` : ''}
+${pf.subtitulo?.trim() ? `<p>${esc(pf.subtitulo.trim())}</p>` : ''}
+${e.presentacion?.trim() ? `<p>${esc(e.presentacion.trim())}</p>` : ''}
+${proyectos.length ? `<h2>Proyectos</h2>\n${proyectos.map(p => `<article><h3>${esc(p.titulo || 'Proyecto')}</h3>${p.categoria?.trim() ? `<p>${esc(p.categoria.trim())}</p>` : ''}${p.destacado?.trim() ? `<p>${esc(p.destacado.trim())}</p>` : ''}${p.descripcion?.trim() ? `<p>${esc(p.descripcion.trim())}</p>` : ''}</article>`).join('\n')}` : ''}
+${servicios.length ? `<h2>Servicios</h2>\n<ul>${servicios.map(s => `<li>${esc(s.titulo.trim())}${s.descripcion?.trim() ? ` — ${esc(s.descripcion.trim())}` : ''}</li>`).join('')}</ul>` : ''}
+<p><a href="${esc(url)}">Ver la página de ${esc(String(e.nombre || '').trim() || 'este profesional')}</a></p>
+</main>
+</body>
+</html>
+`;
+};
+
+const htmlNoExiste = app => `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>${esc(PERFIL_NO_EXISTE.titulo)}</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${esc(PERFIL_NO_EXISTE.descripcion)}">
+</head>
+<body><h1>Página no encontrada</h1><p>${esc(PERFIL_NO_EXISTE.descripcion)}</p><p><a href="${esc(app)}/">Ir a Dealit</a></p></body>
+</html>
+`;
+
+// La foto de la página (o el logo, o la portada), solo del Storage de Dealit.
+export const imagenDePerfil = contenido => {
+  for (const [src, foto] of [[contenido?.emisor?.foto, true], [contenido?.emisor?.logo, false], [contenido?.portafolio?.imagenPortada, true]]) {
+    const ok = logoDe({ emisor: { logo: src } });
+    if (ok) return { src: ok, foto };
+  }
+  return null;
+};
+
+const fotoCuadrada = async datos => {
+  const { default: sharp } = await import('sharp');
+  return sharp(datos).rotate().resize(LADO_IMAGEN, LADO_IMAGEN, { fit: 'cover', position: 'attention' }).png().toBuffer();
+};
+
+const atenderPerfil = async ({ db, fetchFn, req, res, app }) => {
+  const pedido = String(req.query?.slug || '');
+  const slug = pedido.toLowerCase();
+  const icono = `${app}/iconos/icono-${LADO_ICONO}.png`;
+  let datos = null;
+  if (!validarSlug(slug)) {
+    try {
+      const snap = await db().collection('perfiles').doc(slug).get();
+      if (snap.exists && snap.get('publico') === true) datos = snap.data();
+    } catch { /* va como si no existiera */ }
+  }
+  // Dirección vieja o con mayúsculas: a la dirección actual, para que quede una sola.
+  const destino = datos?.redirige && !validarSlug(datos.redirige) ? datos.redirige : (datos && pedido !== slug ? slug : null);
+  if (destino && !req.query?.imagen) {
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
+    res.setHeader('Location', `${app}/${destino}`);
+    return res.status(301).end();
+  }
+  const contenido = datos && !datos.redirige ? datos.contenido : null;
+
+  if (req.query?.imagen) {
+    const img = contenido ? imagenDePerfil(contenido) : null;
+    if (img) {
+      try {
+        const original = await descargar(fetchFn, img.src);
+        const png = img.foto ? await fotoCuadrada(original) : await logoCuadrado(original);
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, immutable');
+        return res.status(200).send(png);
+      } catch { /* va el ícono */ }
+    }
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
+    res.setHeader('Location', icono);
+    return res.status(302).end();
+  }
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!contenido) {
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    return res.status(404).send(htmlNoExiste(app));
+  }
+  const img = imagenDePerfil(contenido);
+  const version = img ? createHash('sha256').update(`${img.src}|${LADO_IMAGEN}`).digest('hex').slice(0, 12) : '';
+  const imagen = img ? `${app}/api/vista-previa?tipo=perfil&slug=${encodeURIComponent(slug)}&imagen=1&v=${version}` : icono;
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+  return res.status(200).send(htmlPerfil({ contenido, slug, url: `${app}/${slug}`, imagen, cuadrada: !!img, indexable: datos.indexable !== false }));
+};
+
+// /sitemap-perfiles.xml: las páginas publicadas que el dueño dejó indexar.
+const atenderSitemap = async ({ db, res, app }) => {
+  let urls = [];
+  try {
+    const snap = await db().collection('perfiles').where('publico', '==', true).limit(5000).get();
+    urls = snap.docs
+      .filter(d => d.get('publico') === true && !d.get('redirige') && d.get('indexable') !== false && d.get('contenido') && !validarSlug(d.id))
+      .map(d => {
+        const fecha = d.get('publicadoEn');
+        const lastmod = fecha?.toDate ? fecha.toDate().toISOString().slice(0, 10) : '';
+        return `<url><loc>${esc(`${app}/${d.id}`)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
+      });
+  } catch (e) {
+    console.error('No se pudo armar el sitemap de páginas:', e?.message);
+  }
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
+  return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+};
+
 export const crearHandler = ({ db, fetchFn = fetch }) => async (req, res) => {
+  if (req.query?.tipo === 'perfil') return atenderPerfil({ db, fetchFn, req, res, app: urlAppDe(req) });
+  if (req.query?.tipo === 'sitemap') return atenderSitemap({ db, res, app: urlAppDe(req) });
   const tipo = TIPOS[req.query?.tipo] ? req.query.tipo : 'propuesta';
   const config = TIPOS[tipo];
   const id = String(req.query?.id || '');

@@ -54,7 +54,8 @@ service cloud.firestore {
       // También lo que responde el cliente sin aceptar (rechazo, cambios) y el recordatorio de
       // vencimiento (recordatorio): api/aceptar y la tarea diaria de api/visto.
       // Y el resumen del pago con Mercado Pago (pago, pagoConsultado): api/mercadopago y api/cobro-mp.
-      function camposDelServidor() { return ['vistas', 'vistoPrimero', 'vistoUltimo', 'aceptacion', 'enviadaEn', 'marca', 'publicado', 'publicadoEn', 'clienteEnviado', 'rechazo', 'cambios', 'recordatorio', 'pago', 'pagoConsultado']; }
+      // Y la dirección de la página profesional del dueño (perfil): api/activar.
+      function camposDelServidor() { return ['vistas', 'vistoPrimero', 'vistoUltimo', 'aceptacion', 'enviadaEn', 'marca', 'publicado', 'publicadoEn', 'clienteEnviado', 'rechazo', 'cambios', 'recordatorio', 'pago', 'pagoConsultado', 'perfil']; }
 
       // Activar el link pasa por api/activar, que aplica el límite del plan. El navegador
       // solo puede desactivarlo.
@@ -69,7 +70,7 @@ service cloud.firestore {
                                  'theme', 'payload', 'publico', 'createdAt', 'updatedAt',
                                  'vistas', 'vistoPrimero', 'vistoUltimo', 'aceptacion', 'enviadaEn', 'marca',
                                  'publicado', 'publicadoEn', 'clienteEnviado', 'rechazo', 'cambios', 'recordatorio',
-                                 'pago', 'pagoConsultado'])
+                                 'pago', 'pagoConsultado', 'perfil'])
           && d.title is string      && d.title.size() <= 200
           && d.clientName is string && d.clientName.size() <= 200
           && d.amount is number
@@ -168,6 +169,14 @@ service cloud.firestore {
         allow create: if duenoDelPortafolio() && verificado() && versionValida();
         allow delete: if esDueno(resource.data.userId);
       }
+    }
+
+    // Página profesional (dealit.com.ar/{slug}): la escribe solo el servidor (api/activar, con
+    // la copia del portfolio que se puede publicar). Cualquiera la abre por su dirección
+    // mientras esté publicada; nadie la lista (no se pueden recorrer las páginas).
+    match /perfiles/{slug} {
+      allow get: if resource.data.get('publico', false) == true;
+      allow list, write: if false;
     }
 
     // Plan de cada usuario (Gratis / Pro) y envíos del mes: lo escriben solo
