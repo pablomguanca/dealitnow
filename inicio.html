@@ -95,12 +95,12 @@
         {
           "@type": "Offer",
           "name": "Pro mensual",
-          "price": "13900",
+          "price": "19999",
           "priceCurrency": "ARS",
           "url": "https://dealit.com.ar/empezar",
           "priceSpecification": {
             "@type": "UnitPriceSpecification",
-            "price": "13900",
+            "price": "19999",
             "priceCurrency": "ARS",
             "billingDuration": "P1M"
           }
@@ -108,12 +108,12 @@
         {
           "@type": "Offer",
           "name": "Pro anual",
-          "price": "139000",
+          "price": "199990",
           "priceCurrency": "ARS",
           "url": "https://dealit.com.ar/empezar",
           "priceSpecification": {
             "@type": "UnitPriceSpecification",
-            "price": "139000",
+            "price": "199990",
             "priceCurrency": "ARS",
             "billingDuration": "P1Y"
           }
@@ -897,57 +897,122 @@
   </section>
 
   <!-- ============ 9. PRECIOS + FAQ ============ -->
+  <!-- Precios y límites: src/planes.js (PRECIOS_PRO, LIMITE_ENVIOS_GRATIS), src/ia.js, src/ia-editar.js y src/fundadores.js. Si cambian, cambiar también acá y en el JSON-LD de arriba. -->
   <section class="ld-seccion ld-precios" id="precios" aria-labelledby="precios-titulo">
     <div class="ld-contenedor">
-      <p class="ld-sobretitulo ld-aparece">Precios claros</p>
-      <h2 class="ld-titulo ld-aparece" id="precios-titulo">Probá la magia hoy. Pasate a Pro cuando choques el techo.</h2>
-      <p class="ld-bajada ld-aparece">Durante el lanzamiento, los Fundadores usan Dealit gratis y sin límites. Estos son los planes que activamos cuando abramos al público, y vos entrás con tu tarifa de fundador.</p>
+      <p class="ld-sobretitulo ld-aparece">Planes</p>
+      <h2 class="ld-titulo ld-aparece" id="precios-titulo">Empezá gratis. Pasate a Pro cuando cotizar sea parte de tu semana.</h2>
+      <p class="ld-bajada ld-aparece">Con Gratis tu cliente ya acepta, firma y paga desde el link. Pro es para cuando mandás propuestas seguido: sin tope de envíos, sabés cuándo la abren y ninguna se te vence sin respuesta.</p>
 
-      <div class="ld-periodo ld-aparece" role="group" aria-label="Forma de pago">
+      <div class="ld-fundador-aviso ld-aparece">
+        <span class="ld-fundador-aviso__chip">Lanzamiento</span>
+        <p>Hoy usás Dealit gratis y sin tope de envíos. Los primeros 25 Fundadores, cuando abramos Pro, tienen <b>el primer mes sin cargo</b> y <b>30% OFF durante 12 meses</b>.</p>
+      </div>
+
+      <div class="ld-periodo ld-aparece" role="group" aria-label="Forma de pago de Pro">
         <button type="button" class="activo" data-periodo="mes" aria-pressed="true">Mensual</button>
         <button type="button" data-periodo="anio" aria-pressed="false">Anual <span>2 meses gratis</span></button>
       </div>
 
       <div class="ld-planes">
-        <article class="ld-plan ld-aparece">
-          <h3>Gratis</h3>
-          <p class="ld-plan__precio"><b>$0</b><span>para siempre</span></p>
-          <p class="ld-plan__para">Para probarlo con tus próximos clientes.</p>
-          <ul>
-            <li>2 propuestas enviadas por mes</li>
-            <li>Hasta 100 borradores</li>
-            <li>3 propuestas armadas con IA por mes</li>
-            <li>Aceptación online y aviso cuando aceptan</li>
-            <li>Firma del cliente con el dedo al aceptar</li>
-            <li>Cobro con Mercado Pago o transferencia</li>
-            <li>Tu logo y tus colores</li>
-            <li>1 portfolio con link activo</li>
-            <li class="ld-plan__menos">Lleva «Propuesta creada con Dealit»</li>
-          </ul>
+        <article class="ld-plan ld-plan--gratis ld-aparece" aria-labelledby="plan-gratis-nombre">
+          <span class="ld-plan__cinta">Para empezar</span>
+          <header class="ld-plan__cabeza">
+            <h3 id="plan-gratis-nombre">Gratis</h3>
+            <p class="ld-plan__para">Para probarlo con tus próximos clientes, sin poner tarjeta.</p>
+          </header>
+          <div class="ld-plan__precio">
+            <p class="ld-plan__monto"><span class="ld-plan__moneda">ARS</span><b>0</b></p>
+            <p class="ld-plan__periodo">Para siempre. Sin tarjeta y sin vencimiento.</p>
+          </div>
           <a class="ld-boton ld-boton--secundario" href="/empezar" data-cta="plan-gratis">Empezar gratis</a>
-        </article>
 
-        <article class="ld-plan ld-plan--pro ld-aparece">
-          <span class="ld-plan__cinta">Recomendado</span>
-          <h3>Pro</h3>
-          <p class="ld-plan__precio">
-            <b data-precio-mes="ARS 13.900" data-precio-anio="ARS 139.000">ARS 13.900</b>
-            <span data-sufijo-mes="por mes" data-sufijo-anio="por año">por mes</span>
-          </p>
-          <p class="ld-plan__para">Para quien vive de cerrar propuestas.</p>
-          <ul>
-            <li><b>Propuestas y envíos ilimitados</b></li>
-            <li>Sin la marca de Dealit</li>
-            <li>Radar de visitas: cuántas veces y cuándo</li>
-            <li>Aviso en el celular cada vez que la abren</li>
-            <li>Todas las plantillas y diseños PRO</li>
-            <li>IA sin límite para armar y editar</li>
-            <li>Portfolios ilimitados</li>
+          <p class="ld-plan__lista-titulo">Lo que tenés</p>
+          <ul class="ld-plan__lista">
+            <li><span><b>2 propuestas enviadas por mes</b>, como link para WhatsApp o email</span></li>
+            <li>Tu cliente acepta online y, si se lo pedís, firma con el dedo</li>
+            <li>Te avisamos por email y en el celular cuando acepta</li>
+            <li>Cobro de la seña con Mercado Pago o por transferencia</li>
+            <li>Tu logo, tus colores y plantillas por rubro</li>
+            <li>IA: 3 propuestas armadas y 5 ediciones por mes</li>
+            <li>1 portfolio con el link activo</li>
+            <li class="ld-plan__no">Lleva «Propuesta creada con Dealit» en el link y el PDF</li>
+            <li class="ld-plan__no">No ves cuándo la abren</li>
           </ul>
-          <a class="ld-boton" href="/empezar" data-cta="plan-pro">Entrar como Fundador</a>
-          <p class="ld-plan__garantia">Cancelás cuando quieras desde Mi cuenta.</p>
         </article>
 
+        <article class="ld-plan ld-plan--pro ld-aparece" aria-labelledby="plan-pro-nombre">
+          <span class="ld-plan__cinta">Para quien cotiza todas las semanas</span>
+          <header class="ld-plan__cabeza">
+            <h3 id="plan-pro-nombre">Pro</h3>
+            <p class="ld-plan__para">Para que ninguna propuesta se quede sin enviar, sin seguir ni sin cerrar.</p>
+          </header>
+          <div class="ld-plan__precio">
+            <p class="ld-plan__monto">
+              <span class="ld-plan__moneda">ARS</span><b data-mes="19.999" data-anio="199.990">19.999</b><span class="ld-plan__sufijo" data-mes="/ mes" data-anio="/ año">/ mes</span>
+            </p>
+            <p class="ld-plan__periodo" data-mes="Se debita cada mes con Mercado Pago. Cancelás cuando quieras desde Mi cuenta." data-anio="Un pago por año con Mercado Pago: equivale a ARS 16.666 por mes.">Se debita cada mes con Mercado Pago. Cancelás cuando quieras desde Mi cuenta.</p>
+          </div>
+          <a class="ld-boton" href="/empezar" data-cta="plan-pro">Entrar como Fundador</a>
+
+          <p class="ld-plan__lista-titulo">Todo lo de Gratis, y además</p>
+          <ul class="ld-plan__beneficios">
+            <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg>
+              <div><b>Cotizá a todos los que te piden precio</b><p>Envíos y propuestas sin tope: no tenés que elegir a qué cliente responder este mes.</p></div>
+            </li>
+            <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <div><b>Llamá cuando la está mirando</b><p>Ves cuántas veces y cuándo la abrió, y te llega un aviso al celular cada vez que la abre.</p></div>
+            </li>
+            <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+              <div><b>Que ninguna se venza en silencio</b><p>Te avisamos cuando una propuesta enviada entra en sus últimos 3 días sin respuesta.</p></div>
+            </li>
+            <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>
+              <div><b>Corregí sin volver a mandar</b><p>Si cambiás un precio o un plazo, tu cliente ve la última versión en el mismo link.</p></div>
+            </li>
+            <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z"/></svg>
+              <div><b>Tu marca, no la nuestra</b><p>Sin «Creada con Dealit» y con todos los diseños y plantillas PRO, en propuestas y portfolios.</p></div>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="ld-comparar ld-aparece">
+        <h3 class="ld-comparar__titulo">Compará plan por plan</h3>
+        <div class="ld-comparar__tabla" role="table" aria-label="Comparación entre Gratis y Pro">
+          <div class="ld-comparar__cabeza" role="row">
+            <span role="columnheader"><span class="ld-oculto">Qué incluye</span></span>
+            <span role="columnheader">Gratis</span>
+            <span role="columnheader">Pro</span>
+          </div>
+
+          <p class="ld-comparar__grupo">Mandar y cerrar</p>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Propuestas enviadas por mes</span><span role="cell">2</span><span role="cell"><b>Sin tope</b></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Aceptación online y firma del cliente</span><span role="cell" class="si"><i>Incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Cobro de la seña con Mercado Pago o transferencia</span><span role="cell" class="si"><i>Incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">El link muestra tus últimos cambios</span><span role="cell"><small>La versión enviada; para actualizarla, la compartís de nuevo</small></span><span role="cell" class="si"><i>Incluido</i></span></div>
+
+          <p class="ld-comparar__grupo">Seguimiento</p>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Aviso cuando tu cliente acepta</span><span role="cell" class="si"><i>Incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Cuántas veces y cuándo la abrió</span><span role="cell" class="no"><i>No incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Aviso al celular cuando la abre</span><span role="cell" class="no"><i>No incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Aviso de propuesta por vencer</span><span role="cell" class="no"><i>No incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+
+          <p class="ld-comparar__grupo">Tu imagen</p>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Tu logo y tus colores</span><span role="cell" class="si"><i>Incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Sin la marca de Dealit en el link y el PDF</span><span role="cell" class="no"><i>No incluido</i></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Diseños y plantillas PRO</span><span role="cell"><small>Los probás, pero no los podés enviar</small></span><span role="cell" class="si"><i>Incluido</i></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Portfolios con el link activo</span><span role="cell">1</span><span role="cell"><b>Sin tope</b></span></div>
+
+          <p class="ld-comparar__grupo">IA por mes</p>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Propuestas armadas con IA</span><span role="cell">3</span><span role="cell"><b>Hasta 60</b></span></div>
+          <div class="ld-comparar__fila" role="row"><span role="rowheader">Ediciones con IA</span><span role="cell">5</span><span role="cell"><b>Hasta 120</b></span></div>
+        </div>
+        <p class="ld-comparar__nota">Precios en pesos argentinos. La suscripción a Pro se paga con Mercado Pago desde la web.</p>
       </div>
 
       <section class="ld-faq" id="preguntas" aria-labelledby="faq-titulo">

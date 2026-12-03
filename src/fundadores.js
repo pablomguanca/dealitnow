@@ -29,7 +29,7 @@ export const sumarMeses = (desde, meses) => {
   return f;
 };
 
-// Redondeado a la decena: 13.900 → 9.730; 139.000 → 97.300.
+// Redondeado a la decena: 19.999 → 14.000; 199.990 → 139.990.
 export const precioFundador = monto => Math.round((monto * (1 - DESCUENTO_FUNDADOR)) / 10) * 10;
 
 export const esFundador = plan => Number.isInteger(plan?.fundador?.numero) && plan.fundador.numero >= 1;

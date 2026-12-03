@@ -363,7 +363,7 @@ describe('POST /api/suscripcion', () => {
     expect(r.estado).toBe(200);
     expect(r.cuerpo.url).toBe('https://mp/pagar');
     expect(enviado).toMatchObject({ external_reference: 'duenio', payer_email: 'hola@estudio.com', status: 'pending' });
-    expect(enviado.auto_recurring).toMatchObject({ frequency: 12, transaction_amount: 139000, currency_id: 'ARS' });
+    expect(enviado.auto_recurring).toMatchObject({ frequency: 12, transaction_amount: 199990, currency_id: 'ARS' });
   });
 
   it('si canceló y le quedan días de Pro, el primer cobro es cuando termina lo ya pagado', async () => {

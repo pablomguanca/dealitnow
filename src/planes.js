@@ -11,8 +11,8 @@ export const LIMITE_PORTAFOLIOS_GRATIS = 1; // portfolios con el link activo a l
 const GRACIA_MS = 3 * 86400000;
 
 export const PRECIOS_PRO = {
-  mensual: { monto: 13900, moneda: 'ARS', meses: 1, nombre: 'mensual' },
-  anual: { monto: 139000, moneda: 'ARS', meses: 12, nombre: 'anual' }
+  mensual: { monto: 19999, moneda: 'ARS', meses: 1, nombre: 'mensual' },
+  anual: { monto: 199990, moneda: 'ARS', meses: 12, nombre: 'anual' }
 };
 
 // Los meses se cuentan en hora de Argentina: «2026-11».

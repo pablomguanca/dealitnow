@@ -34,8 +34,8 @@ describe('reglas de Fundadores', () => {
 
   it('precios: los de fundador mientras dura la tarifa, después los normales', () => {
     expect(preciosProPara({}, AHORA)).toBe(PRECIOS_PRO);
-    expect(preciosProPara(fundador(), AHORA).mensual).toMatchObject({ monto: 9730, fundador: true, normal: 13900 });
-    expect(preciosProPara(fundador({ tarifaHasta: '2027-06-01T00:00:00.000Z' }), AHORA).anual.monto).toBe(97300);
+    expect(preciosProPara(fundador(), AHORA).mensual).toMatchObject({ monto: 14000, fundador: true, normal: 19999 });
+    expect(preciosProPara(fundador({ tarifaHasta: '2027-06-01T00:00:00.000Z' }), AHORA).anual.monto).toBe(139990);
     expect(preciosProPara(fundador({ tarifaHasta: '2026-11-01T00:00:00.000Z' }), AHORA)).toBe(PRECIOS_PRO);
     expect(tarifaFundadorVigente(fundador({ tarifaFinal: true }), AHORA)).toBe(false);
   });
@@ -181,19 +181,19 @@ describe('POST /api/suscripcion: Fundadores', () => {
   it('Fundador nuevo: tarifa de fundador y primer cobro al mes', async () => {
     const { r, datos } = await suscribir(fundador());
     expect(r.estado).toBe(200);
-    expect(datos.auto_recurring).toMatchObject({ transaction_amount: 9730, start_date: '2027-01-01T12:00:00.000Z' });
+    expect(datos.auto_recurring).toMatchObject({ transaction_amount: 14000, start_date: '2027-01-01T12:00:00.000Z' });
     expect(datos.reason).toContain('Fundador');
   });
 
   it('Fundador que ya usó el mes: tarifa sin mes gratis', async () => {
     const { datos } = await suscribir(fundador({ suscripto: '2026-11-01', tarifaHasta: '2027-11-01T00:00:00.000Z' }));
-    expect(datos.auto_recurring.transaction_amount).toBe(9730);
+    expect(datos.auto_recurring.transaction_amount).toBe(14000);
     expect(datos.auto_recurring.start_date).toBeUndefined();
   });
 
   it('sin ser Fundador: precio normal, cobro inmediato', async () => {
     const { datos } = await suscribir({});
-    expect(datos.auto_recurring.transaction_amount).toBe(13900);
+    expect(datos.auto_recurring.transaction_amount).toBe(19999);
     expect(datos.auto_recurring.start_date).toBeUndefined();
     expect(datos.reason).not.toContain('Fundador');
   });
@@ -246,10 +246,10 @@ describe('Tarea diaria: fin de la tarifa de fundador', () => {
     const cambios = [];
     const fin = crearFinTarifas({ db, mp: { actualizarMontoSuscripcion: async (id, p) => { cambios.push({ id, ...p }); } }, ahora: () => AHORA });
     const detalle = await fin();
-    expect(cambios).toEqual([{ id: 'S1', monto: 139000, moneda: 'ARS' }]);
+    expect(cambios).toEqual([{ id: 'S1', monto: 199990, moneda: 'ARS' }]);
     expect(marcados.map(m => m.id)).toEqual(['activa', 'cancelada']);
     expect(detalle).toEqual([
-      { uid: 'activa', resultado: 'precio-normal-139000' },
+      { uid: 'activa', resultado: 'precio-normal-199990' },
       { uid: 'cancelada', resultado: 'sin-suscripcion-activa' }
     ]);
   });

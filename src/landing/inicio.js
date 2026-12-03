@@ -120,19 +120,18 @@ const instalarRecorridos = () => {
 
 // Selector mensual / anual del plan Pro.
 const instalarPeriodo = () => {
+  // Cada texto que cambia con el período lleva data-mes y data-anio.
   const botones = document.querySelectorAll('[data-periodo]');
-  const precio = $('[data-precio-mes]');
-  const sufijo = $('[data-sufijo-mes]');
-  const usd = $('[data-usd-mes]');
+  const textos = document.querySelectorAll('.ld-precios [data-mes][data-anio]');
+  const precio = $('.ld-plan--pro .ld-plan__monto b');
   botones.forEach(boton => boton.addEventListener('click', () => {
     const anual = boton.dataset.periodo === 'anio';
     botones.forEach(b => {
       b.classList.toggle('activo', b === boton);
       b.setAttribute('aria-pressed', String(b === boton));
     });
-    precio.textContent = anual ? precio.dataset.precioAnio : precio.dataset.precioMes;
-    sufijo.textContent = anual ? sufijo.dataset.sufijoAnio : sufijo.dataset.sufijoMes;
-    if (usd) usd.textContent = anual ? usd.dataset.usdAnio : usd.dataset.usdMes;
+    textos.forEach(t => { t.textContent = anual ? t.dataset.anio : t.dataset.mes; });
+    if (!precio) return;
     precio.classList.remove('cambia');
     void precio.offsetWidth;
     precio.classList.add('cambia');
