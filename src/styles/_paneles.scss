@@ -1731,8 +1731,11 @@ body.invitado.guia-activa .editor__invitado,
   }
 }
 
+// Ocupa lo que sobra de la tarjeta: las acciones quedan al pie, alineadas entre tarjetas.
 .propuesta-card__cuerpo {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 0.4rem;
   padding: 0.9rem 1.1rem 1rem;
 }
@@ -1747,7 +1750,8 @@ body.invitado.guia-activa .editor__invitado,
 
 .propuesta-card__acciones {
   justify-content: flex-start;
-  margin-top: 0.3rem;
+  margin-top: auto;
+  padding-top: 0.3rem;
 }
 
 .propuesta-card__fecha,
@@ -1767,9 +1771,13 @@ body.invitado.guia-activa .editor__invitado,
   border: 1px solid var(--superficie-borde);
   border-radius: var(--radio-l);
   background: var(--superficie);
+  // Columna: la info ocupa lo que sobra y los botones quedan al pie, alineados entre tarjetas.
+  display: flex;
+  flex-direction: column;
 
   &__lienzo {
     position: relative;
+    flex-shrink: 0;
     height: 11rem;
     overflow: hidden;
     pointer-events: none;
@@ -1785,7 +1793,9 @@ body.invitado.guia-activa .editor__invitado,
   }
 
   &__info {
-    display: grid;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     gap: 0.3rem;
     padding: 0.9rem 1.1rem 1.1rem;
   }
@@ -1813,7 +1823,8 @@ body.invitado.guia-activa .editor__invitado,
   &__acciones {
     display: flex;
     gap: 0.4rem;
-    margin-top: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
   }
 }
 
