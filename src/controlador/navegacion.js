@@ -176,6 +176,8 @@ const abrirAccionesEditor = async () => {
   const accion = await elegir({
     titulo: esPf ? 'Tu portfolio' : 'Tu propuesta',
     opciones: [
+      // Sin cuenta, en el celular «Iniciar sesión» no entra en la barra: va primero acá.
+      ...(conCuenta ? [] : [{ valor: 'ingresar', texto: 'Iniciar sesión' }]),
       { valor: 'guardar-version', texto: 'Guardar versión' },
       ...(conCuenta ? [{ valor: 'ver-versiones', texto: 'Versiones anteriores' }] : []),
       ...(esPf ? [] : [{ valor: 'pdf', texto: 'Descargar PDF' }]),

@@ -31,7 +31,7 @@ export function TopBar() {
             <span className="boton__extra">Armá tu propuesta con IA</span>
             <IconoIA />
           </button>
-          <button type="button" className="boton boton--secundario solo-invitado" data-accion="ingresar">Iniciar sesión</button>
+          <button type="button" className="boton boton--secundario barra__ingresar solo-invitado" data-accion="ingresar">Iniciar sesión</button>
           {/* Deshacer y rehacer del editor (controlador/historial.js pone el atajo en el title). */}
           <div className="barra__historial solo-editor" role="group" aria-label="Historial de cambios">
             <button type="button" className="barra__historial-boton" data-accion="deshacer" aria-label="Deshacer" aria-keyshortcuts="Control+Z Meta+Z" title="Deshacer" disabled>
@@ -72,9 +72,10 @@ export function TopBar() {
               </button>
             </div>
           </div>
-          <button type="button" className="boton boton--primario solo-editor" data-accion="compartir">
+          {/* En el celular dice solo «Compartir» y, en pantallas muy angostas, queda el ícono. */}
+          <button type="button" className="boton boton--primario barra__compartir solo-editor" data-accion="compartir" aria-label="Compartir link" title="Compartir link">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.3 0l2-2a3 3 0 0 0-4.3-4.3l-.9.9M9.2 6.8a3 3 0 0 0-4.3 0l-2 2a3 3 0 0 0 4.3 4.3l.9-.9" /></svg>
-            <span className="boton__extra">Compartir</span><span>link</span>
+            <span className="barra__compartir-texto">Compartir</span><span className="barra__compartir-extra">link</span>
           </button>
           <div className="menu" id="menu">
             <button type="button" className="boton boton--secundario menu__alternar" data-accion="menu" aria-expanded="false" aria-controls="menu-panel" aria-label="Abrir menú principal">

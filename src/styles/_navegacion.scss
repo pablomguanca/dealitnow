@@ -425,3 +425,77 @@ body:not(.invitado):not(.sin-cuenta) .menu__grupo--ajustes {
     animation: none;
   }
 }
+
+/* ---------- Barra de arriba en el celular: todo entra en la pantalla ---------- */
+
+.boton.barra__compartir {
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .barra__compartir-extra {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .barra {
+    gap: 0.5rem;
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .barra__acciones {
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  // Sin cuenta, en el editor: «Iniciar sesión» pasa a la hoja de acciones (botón «⋯»).
+  body.invitado:not(.vista-inicio) .boton.barra__ingresar {
+    display: none;
+  }
+
+  .barra__historial-boton {
+    width: 2rem;
+  }
+
+  // Todos los botones del mismo alto.
+  .barra__ver,
+  .boton.barra__compartir,
+  .menu .menu__alternar {
+    height: 2.4rem;
+    min-height: 2.4rem;
+  }
+
+  .barra__ver {
+    width: 2.4rem;
+  }
+
+  .boton.barra__compartir {
+    padding: 0 0.8rem;
+  }
+
+  .menu .menu__alternar {
+    width: 2.4rem;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+// Pantallas muy angostas: Compartir queda como ícono, del mismo alto que los demás.
+@media (max-width: 359px) {
+  .boton.barra__compartir {
+    width: 2.4rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .barra__compartir-texto {
+    display: none;
+  }
+}
