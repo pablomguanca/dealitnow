@@ -13,6 +13,8 @@ import { actualizarMontoSuscripcion } from './_lib/mercadopago.js';
 import { clienteDe, contenidoDelLink } from '../src/planes.js';
 import { DIAS_AVISO_VENCE, hoyArgentina, recordatorioPendiente, ultimoDia } from '../src/respuestas.js';
 import { desdeISO } from '../src/lib/formato.js';
+import { ipDe } from '../src/limites.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 
 // Entre una visita y la siguiente, al menos esto para volver a avisar.
 export const PAUSA_REVISITA_MS = 30 * 1000;
@@ -82,13 +84,22 @@ const motivoSinRecordatorio = (doc, ahora) => {
   return `ya-avisada-para-el-${vence}`;
 };
 
-export const crearHandler = ({ db, uidDe, avisar = async () => {}, ahora = () => Date.now(), tareaDiaria = null }) => async (req, res) => {
+// limitar: límite de frecuencia (api/_lib/limite-frecuencia.js). Si la misma IP vuelve a abrir
+// la misma propuesta enseguida, o pide demasiado, no se suma la visita ni se avisa, pero el
+// link nunca recibe un error: responde 204 igual.
+export const crearHandler = ({ db, uidDe, avisar = async () => {}, ahora = () => Date.now(), tareaDiaria = null, limitar = async () => ({ pasa: true }) }) => async (req, res) => {
   if (req.method === 'GET' && tareaDiaria) return tareaDiaria(req, res);
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
 
   try {
+    try {
+      await limitar({ endpoint: 'visto', ip: ipDe(req), recurso: cuerpo.id, siFalla: null });
+    } catch (e) {
+      if (e?.codigo === 'muy-seguido') return responder(res, 204);
+      throw e;
+    }
     const uid = await uidDe(req);
     const ref = db().collection('proposals').doc(cuerpo.id);
     const aviso = await db().runTransaction(async tx => {
@@ -135,6 +146,7 @@ export default crearHandler({
   db: firestore,
   uidDe: uidDeLaSolicitud,
   avisar: avisador,
+  limitar: crearLimitador({ db: firestore }),
   tareaDiaria: crearTareaDiaria({
     db: firestore,
     avisar: avisador,

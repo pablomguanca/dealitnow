@@ -76,5 +76,7 @@ export const MENSAJES_ACEPTACION = {
   'falta-firma': 'Firmá en el recuadro para aceptar.',
   vencida: 'Esta propuesta venció. Pedile a quien te la mandó una versión actualizada.',
   'opcionales-invalidos': 'La propuesta cambió mientras la mirabas. Recargá la página y volvé a intentar.',
-  'propia': 'Es tu propia propuesta: para probar la aceptación, abrí el link en una ventana de incógnito.'
+  'propia': 'Es tu propia propuesta: para probar la aceptación, abrí el link en una ventana de incógnito.',
+  // Límite de frecuencia del servidor (muchos intentos seguidos desde la misma conexión).
+  'muy-seguido': 'Hubo muchos intentos seguidos. Esperá unos minutos y probá de nuevo.'
 };

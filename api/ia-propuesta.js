@@ -207,7 +207,6 @@ export const crearHandler = ({
     if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
     return await accion({ cuerpo, sesion, db, planesActivos, generar, momento: ahora(), ahora, nuevoId, limitar, req }, res);
   } catch (e) {
-    if (e?.codigo === 'muy-seguido' && e.detalle) res.setHeader('Retry-After', e.detalle);
     return fallar(res, e);
   }
 };

@@ -17,6 +17,8 @@ import { ErrorHttp, fallar, leerPost, responder } from './_lib/http.js';
 import { crearAvisador, urlAppDe } from './_lib/avisos.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { sincronizarPagos as sincronizarPagosReal } from './_lib/cobros-mp.js';
+import { ipDe } from '../src/limites.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 import {
   credenciales, crearPreferencia, cuentasMp, datosDeLaCuenta, firmarEstado, pedirToken,
   registroDeCuenta, tokenVigente, urlAutorizacion, verificarEstado
@@ -37,7 +39,8 @@ const PAGO_EN_CURSO = { acreditado: 'ya-pagado', 'en-mediacion': 'ya-pagado', 'e
 
 export const crearHandler = ({
   db, sesionDe, entorno = process.env, fetchFn = fetch, ahora = () => Date.now(),
-  sincronizarPagos = sincronizarPagosReal, avisar = async () => {}
+  sincronizarPagos = sincronizarPagosReal, avisar = async () => {},
+  limitar = async () => ({ pasa: true })
 }) => async (req, res) => {
   const cred = credenciales(entorno);
   const app = urlAppDe(req);
@@ -71,6 +74,8 @@ export const crearHandler = ({
     if (cuerpo.accion === 'pagar') {
       if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
       if (!cred) return responder(res, 503, { error: 'mp-no-configurado' });
+      // Cada intento crea un pago en el Mercado Pago del freelancer: con límite por IP y por propuesta.
+      await limitar({ endpoint: 'mp-pagar', ip: ipDe(req), recurso: cuerpo.id, siFalla: null });
       const snap = await db().collection('proposals').doc(cuerpo.id).get();
       const doc = snap.exists ? snap.data() : null;
       if (!doc || doc.publico !== true) return responder(res, 404, { error: 'no-disponible' });
@@ -103,6 +108,7 @@ export const crearHandler = ({
     // navegador (ni la URL de vuelta) cambia un pago.
     if (cuerpo.accion === 'estado-pago') {
       if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
+      await limitar({ endpoint: 'mp-estado', ip: ipDe(req), siFalla: null });
       const ref = db().collection('proposals').doc(cuerpo.id);
       const snap = await ref.get();
       const doc = snap.exists ? snap.data() : null;
@@ -155,5 +161,6 @@ export const crearHandler = ({
 export default crearHandler({
   db: firestore,
   sesionDe: sesionDeLaSolicitud,
-  avisar: crearAvisador({ db: firestore, planesActivos: planesActivosPara })
+  avisar: crearAvisador({ db: firestore, planesActivos: planesActivosPara }),
+  limitar: crearLimitador({ db: firestore })
 });

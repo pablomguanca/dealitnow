@@ -191,7 +191,8 @@ const MENSAJES_PAGO = {
   'sin-aceptar': 'Primero aceptá la propuesta.',
   'mercadopago-rechazo': 'Mercado Pago no pudo crear el pago. Probá de nuevo en un minuto.',
   'ya-pagado': 'Este pago ya está acreditado. Mercado Pago te mandó el comprobante por email.',
-  'pago-en-proceso': 'Mercado Pago está revisando tu pago. Cuando se resuelva, lo vas a ver acá.'
+  'pago-en-proceso': 'Mercado Pago está revisando tu pago. Cuando se resuelva, lo vas a ver acá.',
+  'muy-seguido': 'Hubo muchos intentos seguidos. Esperá unos minutos y probá de nuevo.'
 };
 
 // Estado del pago según el servidor, que lo consulta a Mercado Pago. Lo que diga la URL de

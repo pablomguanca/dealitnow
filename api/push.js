@@ -8,13 +8,14 @@
 import { FieldValue, firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
 import { fallar, leerPost, responder } from './_lib/http.js';
 import { urlAppDe } from './_lib/avisos.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 import { MAX_DISPOSITIVOS, clavePublicaPush, dispositivosDe, enviarPush, idDispositivo, idDispositivoFcm, suscripcionValida, tokenFcmValido } from './_lib/push.js';
 
 const milis = d => d.get('creado')?.toMillis?.() || 0;
 
 const esperarPorDefecto = ms => new Promise(listo => setTimeout(listo, ms));
 
-export const crearHandler = ({ db, sesionDe, clave = () => clavePublicaPush(), enviar = enviarPush, esperar = esperarPorDefecto }) => async (req, res) => {
+export const crearHandler = ({ db, sesionDe, clave = () => clavePublicaPush(), enviar = enviarPush, esperar = esperarPorDefecto, limitar = async () => ({ pasa: true }) }) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   try {
@@ -65,6 +66,7 @@ export const crearHandler = ({ db, sesionDe, clave = () => clavePublicaPush(), e
     }
 
     if (cuerpo.accion === 'prueba') {
+      await limitar({ endpoint: 'push-prueba', uid: sesion.uid, siFalla: null });
       const demora = Math.min(8, Math.max(0, Number(cuerpo.demora) || 0));
       if (demora) await esperar(demora * 1000);
       const enviados = await enviar({
@@ -86,4 +88,4 @@ export const crearHandler = ({ db, sesionDe, clave = () => clavePublicaPush(), e
   }
 };
 
-export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud });
+export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, limitar: crearLimitador({ db: firestore }) });

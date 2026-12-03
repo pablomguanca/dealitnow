@@ -10,20 +10,22 @@
 // para no guardar un hash de IP fácil de revertir); LIMITES_MODO=registrar cuenta y avisa en el
 // log pero deja pasar (para medir antes de aplicar). Por defecto, «aplicar».
 import { createHash } from 'node:crypto';
-import { contadoresDe, evaluar } from '../../src/limites.js';
+import { EN_PRUEBA, contadoresDe, evaluar } from '../../src/limites.js';
 import { ErrorHttp } from './http.js';
 
 const hash = texto => createHash('sha256').update(texto).digest('hex');
 
-// siFalla: el error que se responde si Firestore no contesta (null = dejar pasar). Para la IA
-// conviene cortar: es lo que cuesta.
-export const crearLimitador = ({ db, entorno = process.env, ahora = () => Date.now() }) =>
-  async ({ endpoint, uid = null, ip = '', siFalla = new ErrorHttp(503, 'ia-ocupada') }) => {
+// recurso: el id de la propuesta, para las reglas por propuesta. siFalla: el error que se
+// responde si Firestore no contesta (null = dejar pasar). Para la IA conviene cortar: es lo que
+// cuesta; en los endpoints públicos, dejar pasar: nunca se le corta el link a un cliente por
+// una falla nuestra. Los endpoints de EN_PRUEBA (src/limites.js) solo registran.
+export const crearLimitador = ({ db, entorno = process.env, ahora = () => Date.now(), enPrueba = EN_PRUEBA }) =>
+  async ({ endpoint, uid = null, ip = '', recurso = null, siFalla = new ErrorHttp(503, 'ia-ocupada') }) => {
     const sal = entorno.LIMITES_SAL || '';
-    const modo = entorno.LIMITES_MODO === 'registrar' ? 'registrar' : 'aplicar';
+    const modo = entorno.LIMITES_MODO === 'registrar' || enPrueba.has(endpoint) ? 'registrar' : 'aplicar';
     const momento = ahora();
     const ipHash = sal && ip ? hash(`${sal}|${ip}`) : null;
-    const contadores = contadoresDe({ endpoint, uid, ipHash, ahora: momento });
+    const contadores = contadoresDe({ endpoint, uid, ipHash, recurso, ahora: momento });
     if (!contadores.length) return { pasa: true };
     const refs = contadores.map(c => db().collection('limites').doc(hash(c.clave)));
 

@@ -9,10 +9,11 @@ import { firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { fallar, leerPost, responder } from './_lib/http.js';
 import { crearSuscripcion } from './_lib/mercadopago.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
-export const crearHandler = ({ db, sesionDe, planesActivos, mp, urlApp, ahora = () => new Date() }) => async (req, res) => {
+export const crearHandler = ({ db, sesionDe, planesActivos, mp, urlApp, ahora = () => new Date(), limitar = async () => ({ pasa: true }) }) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   if (!PRECIOS_PRO[cuerpo.periodo]) return responder(res, 400, { error: 'periodo-invalido' });
@@ -21,6 +22,8 @@ export const crearHandler = ({ db, sesionDe, planesActivos, mp, urlApp, ahora = 
     const sesion = await sesionDe(req);
     if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
     if (!planesActivos(sesion.email)) return responder(res, 403, { error: 'planes-inactivos' });
+    // Cada llamada crea una suscripción pendiente en Mercado Pago.
+    await limitar({ endpoint: 'suscripcion', uid: sesion.uid, siFalla: null });
     const { uid } = sesion;
     const [snapPlan, snapUsuario] = await Promise.all([
       db().collection('planes').doc(uid).get(),
@@ -72,4 +75,4 @@ export const crearHandler = ({ db, sesionDe, planesActivos, mp, urlApp, ahora = 
 // La URL de vuelta tiene que ser https. En producción conviene fijarla con APP_URL.
 const urlApp = req => process.env.APP_URL || `https://${req.headers?.host || 'dealit.com.ar'}`;
 
-export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, planesActivos: planesActivosPara, mp: { crearSuscripcion }, urlApp });
+export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, planesActivos: planesActivosPara, mp: { crearSuscripcion }, urlApp, limitar: crearLimitador({ db: firestore }) });

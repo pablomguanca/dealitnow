@@ -12,12 +12,28 @@ export const HORA = 60 * MINUTO;
 export const DIA = 24 * HORA;
 const ARGENTINA = -3 * HORA; // UTC−3, sin horario de verano
 
-// Por endpoint: [ámbito, máximo, ventana]. Por IP es más generoso: en Argentina hay mucho
-// CGNAT móvil y oficinas detrás de una misma IP.
+// Por endpoint: [ámbito, máximo, ventana]. Ámbitos: `cuenta` (uid), `ip`, `propuesta` (el id
+// del link) e `ip-propuesta` (la misma IP con la misma propuesta). Por IP es más generoso: en
+// Argentina hay mucho CGNAT móvil y oficinas detrás de una misma IP.
 export const LIMITES = {
   'ia-generar': [['cuenta', 3, MINUTO], ['cuenta', 15, DIA], ['ip', 30, HORA]],
-  'ia-editar': [['cuenta', 6, MINUTO], ['cuenta', 30, DIA], ['ip', 60, HORA]]
+  'ia-editar': [['cuenta', 6, MINUTO], ['cuenta', 30, DIA], ['ip', 60, HORA]],
+  // Públicos (los usa el cliente desde el link; nunca se limita LEER el link).
+  // visto: la misma IP no suma otra visita (ni otro aviso) de la misma propuesta en 30 s.
+  visto: [['ip-propuesta', 1, 30 * 1000], ['ip', 120, 10 * MINUTO]],
+  aceptar: [['ip', 30, 10 * MINUTO]], // aceptar, «No avanzo» y «Pedir un cambio», juntos
+  'no-avanzo': [['propuesta', 5, HORA]],
+  'mp-pagar': [['ip', 20, 10 * MINUTO], ['propuesta', 10, 10 * MINUTO]],
+  'mp-estado': [['ip', 120, 10 * MINUTO]],
+  // Con cuenta.
+  activar: [['cuenta', 30, MINUTO]],
+  suscripcion: [['cuenta', 5, 10 * MINUTO]],
+  'push-prueba': [['cuenta', 5, 10 * MINUTO]]
 };
+
+// Endpoints que por ahora solo registran (cuentan y avisan en el log, pero dejan pasar), para
+// ver una semana de uso real antes de aplicar. Para aplicarlos, sacarlos de acá.
+export const EN_PRUEBA = new Set(['visto', 'aceptar', 'no-avanzo', 'mp-pagar', 'mp-estado', 'activar', 'suscripcion', 'push-prueba']);
 
 // Comienzo de la ventana que contiene a `ahora` (ms). El día arranca a medianoche de Argentina.
 export const inicioVentana = (ahora, ventana) => {
@@ -25,12 +41,20 @@ export const inicioVentana = (ahora, ventana) => {
   return Math.floor((ahora + corrimiento) / ventana) * ventana - corrimiento;
 };
 
+// La identidad de cada ámbito (null si falta: esa regla no se aplica).
+const identidad = (ambito, { uid, ipHash, recurso }) => ({
+  cuenta: uid,
+  ip: ipHash,
+  propuesta: recurso,
+  'ip-propuesta': ipHash && recurso ? `${ipHash}:${recurso}` : null
+})[ambito] || null;
+
 // Contadores que toca un pedido: uno por regla del endpoint. Sin uid no hay reglas de cuenta;
-// sin IP (o sin sal para el hash), no hay reglas de IP. `clave` es el texto que se hashea para
-// el id del documento.
-export const contadoresDe = ({ endpoint, uid, ipHash, ahora }) => (LIMITES[endpoint] || [])
+// sin IP (o sin sal para el hash), no hay reglas de IP; sin recurso, no hay reglas de
+// propuesta. `clave` es el texto que se hashea para el id del documento.
+export const contadoresDe = ({ endpoint, uid = null, ipHash = null, recurso = null, ahora }) => (LIMITES[endpoint] || [])
   .map(([ambito, maximo, ventana]) => {
-    const id = ambito === 'cuenta' ? uid : ipHash;
+    const id = identidad(ambito, { uid, ipHash, recurso });
     if (!id) return null;
     const desde = inicioVentana(ahora, ventana);
     return { clave: `${endpoint}|${ambito}|${ventana}|${id}|${desde}`, maximo, hasta: desde + ventana };

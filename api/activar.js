@@ -22,6 +22,7 @@ import {
 import { FieldValue, firestore, sesionDeLaSolicitud } from './_lib/firebase-admin.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
 import { ErrorHttp, fallar, leerPost, responder } from './_lib/http.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 
 // Lo que ve el cliente: congelado en Gratis, en vivo con Pro.
 const versionDelLink = (pro, payload) => (pro
@@ -51,7 +52,7 @@ const activarPortafolio = async ({ db, uid, id, pro, reemplazar }) => {
   return { primeraVez: false, usados: 0, pro };
 };
 
-export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Date() }) => async (req, res) => {
+export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Date(), limitar = async () => ({ pasa: true }) }) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
@@ -61,6 +62,7 @@ export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Da
     const sesion = await sesionDe(req);
     if (!sesion) return responder(res, 401, { error: 'sin-sesion' });
     const { uid } = sesion;
+    await limitar({ endpoint: 'activar', uid, siFalla: null });
     const conLimite = planesActivos(sesion.email);
     const refPlan = db().collection('planes').doc(uid);
     const momento = ahora();
@@ -132,4 +134,4 @@ export const crearHandler = ({ db, sesionDe, planesActivos, ahora = () => new Da
   }
 };
 
-export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, planesActivos: planesActivosPara });
+export default crearHandler({ db: firestore, sesionDe: sesionDeLaSolicitud, planesActivos: planesActivosPara, limitar: crearLimitador({ db: firestore }) });

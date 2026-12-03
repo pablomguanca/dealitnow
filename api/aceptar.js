@@ -15,6 +15,8 @@ import { FieldValue, Timestamp, firestore, uidDeLaSolicitud } from './_lib/fireb
 import { ErrorHttp, fallar, leerPost, responder } from './_lib/http.js';
 import { crearAvisador, urlAppDe } from './_lib/avisos.js';
 import { planesActivosPara } from './_lib/planes-activos.js';
+import { ipDe } from '../src/limites.js';
+import { crearLimitador } from './_lib/limite-frecuencia.js';
 
 // Lee la propuesta en la transacción y frena al dueño (no puede responderse a sí mismo).
 const leer = async (tx, ref, uid) => {
@@ -24,12 +26,19 @@ const leer = async (tx, ref, uid) => {
   return doc;
 };
 
-export const crearHandler = ({ db, uidDe, ahora = () => new Date(), avisar = async () => {}, marcaDeTiempo = f => Timestamp.fromDate(f) }) => async (req, res) => {
+// limitar: límite de frecuencia por IP para todas las respuestas, y por propuesta para «No
+// avanzo» (api/_lib/limite-frecuencia.js). Si Firestore no contesta, deja pasar.
+export const crearHandler = ({
+  db, uidDe, ahora = () => new Date(), avisar = async () => {}, marcaDeTiempo = f => Timestamp.fromDate(f),
+  limitar = async () => ({ pasa: true })
+}) => async (req, res) => {
   const cuerpo = leerPost(req, res);
   if (!cuerpo) return;
   if (typeof cuerpo.id !== 'string' || !ID_PROPUESTA.test(cuerpo.id)) return responder(res, 400, { error: 'id-invalido' });
 
   try {
+    await limitar({ endpoint: 'aceptar', ip: ipDe(req), siFalla: null });
+    if (cuerpo.accion === 'no-avanzo') await limitar({ endpoint: 'no-avanzo', recurso: cuerpo.id, siFalla: null });
     const uid = await uidDe(req);
     const ref = db().collection('proposals').doc(cuerpo.id);
     let propuesta = null;
@@ -93,5 +102,6 @@ export const crearHandler = ({ db, uidDe, ahora = () => new Date(), avisar = asy
 export default crearHandler({
   db: firestore,
   uidDe: uidDeLaSolicitud,
-  avisar: crearAvisador({ db: firestore, planesActivos: planesActivosPara })
+  avisar: crearAvisador({ db: firestore, planesActivos: planesActivosPara }),
+  limitar: crearLimitador({ db: firestore })
 });

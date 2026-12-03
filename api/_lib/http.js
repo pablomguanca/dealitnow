@@ -37,6 +37,9 @@ export class ErrorHttp extends Error {
 }
 
 export const fallar = (res, e) => {
+  // Límite de frecuencia (api/_lib/limite-frecuencia.js): los segundos a esperar van también
+  // en Retry-After.
+  if (e instanceof ErrorHttp && e.estado === 429 && /^\d+$/.test(String(e.detalle || ''))) res.setHeader('Retry-After', String(e.detalle));
   if (e instanceof ErrorHttp) return responder(res, e.estado, { error: e.codigo, ...(e.detalle ? { detalle: e.detalle } : {}) });
   console.error(e);
   return responder(res, 500, { error: 'error-interno' });
