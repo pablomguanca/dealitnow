@@ -5,6 +5,11 @@
 //
 // Los datos van sin IDs ni fecha: modelo.js los completa al crear la propuesta
 // (desdeCatalogo). Objetivos y pagos se escriben cortos: ['texto'] y [concepto, %].
+//
+// Al final se suma la biblioteca por segmento (plantillas-segmentos.js): varias plantillas
+// PRO para diseño, desarrollo web, marketing, arquitectura, audiovisual y consultoría.
+
+import { TEMAS_SEGMENTOS, PLANTILLAS_SEGMENTOS } from './plantillas-segmentos.js';
 
 // ---------- Diseños nuevos ----------
 export const TEMAS_CATALOGO = {
@@ -91,7 +96,8 @@ export const TEMAS_CATALOGO = {
     texto: '#F2EFE6', textoApagado: '#ABA897', textoTenue: '#77766A',
     fuenteTitulos: 'Playfair Display', fuenteCuerpo: 'Manrope',
     portada: 'dividida', decoracion: 'marco', estilo: 'contorno'
-  }
+  },
+  ...TEMAS_SEGMENTOS
 };
 
 // Servicio: [nombre, modalidad, cantidad, precio, descripcion, entregables, opcional?]
@@ -714,5 +720,7 @@ export const PLANTILLAS_CATALOGO = {
       proximosPasos: 'Aceptar la propuesta desde este link.\nEnviar el contrato y los manuales en formato editable.\nAgendar la reunión para armar el glosario técnico.',
       tema: 'atlas'
     })
-  }
+  },
+
+  ...PLANTILLAS_SEGMENTOS
 };

@@ -1005,6 +1005,18 @@ const temaDePreset = preset => {
   };
 };
 
+// `tema` es el id de un diseño o { preset, portada, decoracion, estilo }: el mismo diseño con
+// otra composición (portada, decoración o disposición de los bloques).
+const temaDeCatalogo = tema => {
+  if (typeof tema === 'string') return temaDePreset(tema);
+  const { preset, ...ajustes } = tema || {};
+  const t = temaDePreset(preset);
+  if (PORTADAS[ajustes.portada]) t.portada = ajustes.portada;
+  if (DECORACIONES[ajustes.decoracion]) t.decoracion = ajustes.decoracion;
+  if (ESTILOS_BLOQUES[ajustes.estilo]) t.estilo = ajustes.estilo;
+  return t;
+};
+
 const desdeCatalogo = d => {
   const base = vacio();
   return {
@@ -1020,12 +1032,17 @@ const desdeCatalogo = d => {
     inversion: {
       ...base.inversion,
       moneda: d.inversion?.moneda || 'USD',
+      descuento: d.inversion?.descuento || 0,
+      impuesto: d.inversion?.impuesto || 0,
+      impuestoNombre: d.inversion?.impuestoNombre || base.inversion.impuestoNombre,
       pagos: (d.inversion?.pagos || []).map(([concepto, porcentaje]) => ({ id: uid(), concepto, porcentaje }))
     },
     condiciones: d.condiciones || '',
     proximosPasos: d.proximosPasos || '',
-    opciones: { ...base.opciones, firmas: true, credito: true },
-    tema: temaDePreset(d.tema)
+    // Orden, títulos y secciones ocultas propios de la plantilla (src/secciones.js).
+    ...(d.secciones ? { secciones: d.secciones } : {}),
+    opciones: { ...base.opciones, firmas: true, credito: true, ...(d.opciones || {}) },
+    tema: temaDeCatalogo(d.tema)
   };
 };
 

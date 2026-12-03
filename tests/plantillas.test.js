@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PLANTILLAS, PLANTILLAS_PORTAFOLIO, TEMAS, FUENTES_TITULOS, FUENTES_CUERPO, normalizarPropuesta, normalizarPortafolio, calcularTotales } from '../src/modelo.js';
 import { PLANTILLAS_CATALOGO, TEMAS_CATALOGO } from '../src/plantillas-catalogo.js';
 import { PLANTILLAS_PORTFOLIO_CATALOGO } from '../src/portfolios-catalogo.js';
+import { PLANTILLAS_SEGMENTOS, TEMAS_SEGMENTOS, SEGMENTOS } from '../src/plantillas-segmentos.js';
+import { SECCIONES_PROPUESTA, TEXTOS_PROPUESTA } from '../src/secciones.js';
+import { CATEGORIAS, coincide } from '../src/categorias-plantillas.js';
 import { usosPro } from '../src/planes.js';
 import { generarPropuestaHTML } from '../src/lib/render.js';
 import { generarPortafolioHTML } from '../src/lib/render-portafolio.js';
@@ -49,6 +52,68 @@ describe('catálogo ampliado de plantillas', () => {
     const a = PLANTILLAS['oficios-reformas'].crear();
     const b = PLANTILLAS['oficios-reformas'].crear();
     expect(a.servicios[0].id).not.toBe(b.servicios[0].id);
+  });
+});
+
+describe('biblioteca de plantillas por segmento', () => {
+  const ids = Object.keys(PLANTILLAS_SEGMENTOS);
+
+  it('suma al menos 4 plantillas por cada uno de los seis segmentos, todas PRO', () => {
+    Object.keys(SEGMENTOS).forEach(seg => {
+      expect(ids.filter(id => PLANTILLAS_SEGMENTOS[id].segmento === seg).length, seg).toBeGreaterThanOrEqual(4);
+    });
+    ids.forEach(id => {
+      expect(PLANTILLAS[id].plan, id).toBe('pro');
+      expect(PLANTILLAS[id].catalogo, id).toBe(true);
+    });
+  });
+
+  it('no pisa plantillas ni diseños que ya existían, y no repite nombres', () => {
+    const anteriores = Object.keys(PLANTILLAS).filter(id => !ids.includes(id));
+    expect(anteriores.length).toBeGreaterThan(20);
+    const nombres = Object.values(PLANTILLAS).map(t => t.nombre);
+    expect(new Set(nombres).size).toBe(nombres.length);
+    Object.keys(TEMAS_SEGMENTOS).forEach(id => {
+      expect(TEMAS[id]).toBe(TEMAS_SEGMENTOS[id]);
+      expect(TEMAS_SEGMENTOS[id].plan).toBe('pro');
+    });
+  });
+
+  it.each(ids)('«%s» trae su estructura y es un uso PRO en Gratis', id => {
+    const crudo = PLANTILLAS_SEGMENTOS[id].datos();
+    const datos = normalizarPropuesta({ ...PLANTILLAS[id].crear(), plantilla: id });
+    // El diseño elegido existe y conserva la composición pedida.
+    const tema = typeof crudo.tema === 'string' ? { preset: crudo.tema } : crudo.tema;
+    expect(TEMAS[tema.preset], id).toBeTruthy();
+    expect(datos.tema.preset).toBe(tema.preset);
+    ['portada', 'decoracion', 'estilo'].forEach(k => expect(datos.tema[k]).toBe(tema[k] || TEMAS[tema.preset][k]));
+    // Secciones con ids que existen (si no, se perderían al normalizar).
+    const validas = SECCIONES_PROPUESTA.map(s => s.id);
+    const sec = crudo.secciones || {};
+    [...(sec.orden || []), ...(sec.ocultas || []), ...Object.keys(sec.titulos || {})].forEach(s => expect(validas, `${id}: ${s}`).toContain(s));
+    expect(datos.secciones.orden).toEqual(sec.orden || []);
+    Object.keys(sec.textos || {}).forEach(k => expect(TEXTOS_PROPUESTA[k], `${id}: ${k}`).toBeTruthy());
+    // Las opciones propias llegan y el formato es válido.
+    if (crudo.opciones?.formato) expect(datos.opciones.formato).toBe(crudo.opciones.formato);
+    if (crudo.inversion.impuesto) expect(datos.inversion.impuesto).toBe(crudo.inversion.impuesto);
+    expect(usosPro({ ...datos, plantilla: id }).map(u => u.tipo)).toContain('plantilla');
+    // Cada servicio tiene descripción y entregables: nada de relleno vacío.
+    datos.servicios.forEach(s => {
+      expect(s.descripcion.trim(), `${id}: ${s.nombre}`).not.toBe('');
+      expect(s.entregables.trim(), `${id}: ${s.nombre}`).not.toBe('');
+    });
+  });
+
+  it('cada plantilla está en una sola categoría del explorador, y todas las del catálogo en alguna', () => {
+    const conCategoria = CATEGORIAS.flatMap(c => c.ids || []);
+    expect(new Set(conCategoria).size).toBe(conCategoria.length);
+    Object.keys(PLANTILLAS).filter(id => id !== 'en-blanco').forEach(id => expect(conCategoria, id).toContain(id));
+  });
+
+  it('se encuentran buscando por el oficio', () => {
+    expect(coincide('packaging-linea-productos', PLANTILLAS['packaging-linea-productos'], 'todas', 'envase')).toBe(true);
+    expect(coincide('tienda-online-completa', PLANTILLAS['tienda-online-completa'], 'web', 'tiendanube')).toBe(true);
+    expect(coincide('tienda-online-completa', PLANTILLAS['tienda-online-completa'], 'gratis', '')).toBe(false);
   });
 });
 
