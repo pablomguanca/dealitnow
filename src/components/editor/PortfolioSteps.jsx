@@ -167,12 +167,28 @@ export function PortfolioSteps() {
           <summary className="paso__resumen">
             <span className="paso__num">5</span>
             <span className="paso__titulo">Secciones de tu Landing Page</span>
-            <span className="paso__desc">Especialidades, packs/servicios, testimonios y FAQ</span>
+            <span className="paso__desc">Especialidades, números, trayectoria, servicios, testimonios y FAQ</span>
           </summary>
           <div className="paso__contenido">
             <h3 className="separador-campos" style={{ marginTop: '0.2rem' }}>Especialidades o habilidades clave</h3>
             <div className="lista" data-lista-pf="especialidades" data-vacio="Sumá las áreas, tecnologías o servicios en los que te especializás."></div>
             <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="especialidades">Agregar especialidad</button>
+
+            <h3 className="separador-campos">Tus números (opcional)</h3>
+            <p className="campo__ayuda">Datos reales que te respaldan: «+120» proyectos entregados, «8» años de experiencia, «4,9» de calificación. Si no cargás ninguno, la sección no aparece.</p>
+            <CamposSeccion portafolio seccion="metricas" />
+            <div className="lista" data-lista-pf="metricas" data-vacio="Sin números por ahora."></div>
+            <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="metricas">Agregar número</button>
+
+            <h3 className="separador-campos">Trayectoria (opcional)</h3>
+            <CamposSeccion portafolio seccion="trayectoria" />
+            <div className="lista" data-lista-pf="trayectoria" data-vacio="Sumá trabajos, estudios o hitos, del más nuevo al más viejo."></div>
+            <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="trayectoria">Agregar etapa</button>
+
+            <h3 className="separador-campos">Herramientas y tecnologías (opcional)</h3>
+            <CamposSeccion portafolio seccion="herramientas" />
+            <div className="lista" data-lista-pf="herramientas" data-vacio="Ej.: Figma, React, Lightroom, AutoCAD."></div>
+            <button type="button" className="boton boton--agregar" data-accion="agregar-pf" data-lista-pf="herramientas">Agregar herramienta</button>
 
             <h3 className="separador-campos">Video (opcional)</h3>
             <CamposSeccion portafolio seccion="video" conTitulo={false} />

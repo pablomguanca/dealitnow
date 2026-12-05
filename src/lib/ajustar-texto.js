@@ -20,7 +20,13 @@ const SELECTOR = [
   '.pf-caso__titulo',
   '.pf-contacto__titulo',
   '.pf-hero__datos dd',
-  '.pf-caso__afiche-num'
+  '.pf-caso__afiche-num',
+  // Experiencias del portfolio (render-experiencias.js)
+  '.pf-h__titulo',
+  '.pf-obra__titulo',
+  '.pf-obra__afiche-num',
+  '.pf-numeros dd',
+  '.pf-h__datos dd'
 ].join(', ');
 
 const ajustarUno = el => {

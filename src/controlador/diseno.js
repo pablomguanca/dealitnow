@@ -20,6 +20,7 @@ import { llenarFormulario, reemplazarEstado } from './formulario.js';
 import { actualizar, actualizarTemaEnVivo, congelarAnimaciones } from './documento.js';
 import { nuevaPropuesta } from './propuestas.js';
 import { disenoProPermitido } from './plan.js';
+import { EXPERIENCIAS, experienciaDe, temaConExperiencia } from '../experiencias-portafolio.js';
 
 // Escalas y espaciados ajustables: [id del control, id del valor mostrado, propiedad del tema].
 const ESCALAS = [
@@ -89,6 +90,20 @@ export const llenarTemaEditor = () => {
   ponerValor('#tema-fuente-titulos', t.fuenteTitulos || preset.fuenteTitulos || 'Bebas Neue');
   ponerValor('#tema-fuente-cuerpo', t.fuenteCuerpo || preset.fuenteCuerpo || 'Montserrat');
   marcarCombinacion(t.fuenteTitulos || preset.fuenteTitulos, t.fuenteCuerpo || preset.fuenteCuerpo);
+  marcarExperiencia();
+};
+
+// Experiencia del portfolio (dirección de arte): la tarjeta activa y, con una elegida, el
+// editor esconde las portadas de la Clásica.
+const marcarExperiencia = () => {
+  const esPf = ctx.modoEditor === 'portafolio';
+  const actual = esPf ? (experienciaDe(ctx.estadoPortafolio?.tema) ? ctx.estadoPortafolio.tema.experiencia : '') : '';
+  $$('#experiencias-grid [data-experiencia]').forEach(el => {
+    const activa = el.dataset.experiencia === actual;
+    el.classList.toggle('experiencia-card--activa', activa);
+    el.setAttribute('aria-pressed', String(activa));
+  });
+  document.body.classList.toggle('pf-con-experiencia', esPf && !!actual);
 };
 
 // Las muestras de las combinaciones se ven en su tipografía: se cargan al abrir el editor.
@@ -248,13 +263,29 @@ export const instalarDiseno = () => {
     t.colorFondo = '';
     t.colorSvg = '';
     t.opacidadSvg = 100;
-    t.fuenteTitulos = preset.fuenteTitulos;
-    t.fuenteCuerpo = preset.fuenteCuerpo;
+    // Con una experiencia, la tipografía es la suya: la paleta cambia solo los colores.
+    if (!(ctx.modoEditor === 'portafolio' && experienciaDe(t))) {
+      t.fuenteTitulos = preset.fuenteTitulos;
+      t.fuenteCuerpo = preset.fuenteCuerpo;
+    }
     t.portada = preset.portada || 'editorial';
     t.decoracion = preset.decoracion || 'marco';
     t.estilo = preset.estilo || 'editorial';
     llenarTemaEditor();
     actualizarTemaEnVivo();
+  });
+
+  $('#experiencias-grid')?.addEventListener('click', async ev => {
+    const card = ev.target.closest('[data-experiencia]');
+    if (!card || ctx.modoEditor !== 'portafolio') return;
+    const id = card.dataset.experiencia;
+    const x = EXPERIENCIAS[id];
+    if (id && !x) return;
+    // En Gratis, una experiencia PRO no se aplica: se ofrece Pro o elegir otra.
+    if (x?.plan === 'pro' && !(await disenoProPermitido(`Experiencia ${x.nombre}`))) return;
+    ctx.estadoPortafolio.tema = temaConExperiencia(ctx.estadoPortafolio.tema, id, TEMAS);
+    llenarTemaEditor();
+    actualizar();
   });
 
   vincularGrilla('#decoraciones-grid', 'decoracion', DECORACIONES, 'decoracion');

@@ -8,6 +8,7 @@ import { normalizarVideo, vacioVideo } from './video.js';
 import { normalizarSecciones } from './secciones.js';
 import { TEMAS_CATALOGO, PLANTILLAS_CATALOGO } from './plantillas-catalogo.js';
 import { PLANTILLAS_PORTFOLIO_CATALOGO } from './portfolios-catalogo.js';
+import { experienciaValida, movimientoValido, temaConExperiencia } from './experiencias-portafolio.js';
 
 export const MODALIDADES = {
   unico: { cantidad: 'Cantidad', precio: 'Precio' },
@@ -19,12 +20,13 @@ export const MODALIDADES = {
 export const FUENTES_TITULOS = [
   'Bebas Neue', 'Playfair Display', 'Poppins', 'Oswald', 'Raleway',
   'Inter', 'DM Sans', 'Space Grotesk', 'Outfit', 'Sora', 'Archivo Black',
-  'Fraunces', 'DM Serif Display', 'Syne', 'Cormorant Garamond', 'Lexend'
+  'Fraunces', 'DM Serif Display', 'Syne', 'Cormorant Garamond', 'Lexend',
+  'Instrument Serif', 'Inter Tight', 'Unbounded'
 ];
 export const FUENTES_CUERPO = [
   'Montserrat', 'Inter', 'Open Sans', 'Lato', 'Source Sans 3',
   'DM Sans', 'Nunito', 'Work Sans', 'Rubik', 'IBM Plex Sans',
-  'Manrope', 'Karla', 'Figtree', 'Lexend'
+  'Manrope', 'Karla', 'Figtree', 'Lexend', 'Inter Tight'
 ];
 
 // Duplas de títulos y cuerpo que combinan bien y se leen cómodas en pantalla y en PDF.
@@ -1232,6 +1234,24 @@ export const LISTAS_PORTAFOLIO = {
     ruta: 'faqs',
     nombre: 'pregunta',
     nuevo: () => ({ id: uid(), pregunta: '', respuesta: '' })
+  },
+  // Números que el dueño quiere destacar («+120», «proyectos entregados»). Solo los que
+  // carga él: la página nunca inventa datos.
+  metricas: {
+    ruta: 'metricas',
+    nombre: 'número',
+    nuevo: () => ({ id: uid(), valor: '', etiqueta: '' })
+  },
+  // Experiencia profesional: trabajos, estudios o hitos, del más nuevo al más viejo.
+  trayectoria: {
+    ruta: 'trayectoria',
+    nombre: 'etapa',
+    nuevo: () => ({ id: uid(), periodo: '', rol: '', lugar: '', descripcion: '' })
+  },
+  herramientas: {
+    ruta: 'herramientas',
+    nombre: 'herramienta',
+    nuevo: () => ({ id: uid(), texto: '' })
   }
 };
 
@@ -1272,6 +1292,9 @@ export const vacioPortafolio = () => ({
   serviciosWeb: [],
   testimonios: [],
   faqs: [],
+  metricas: [],
+  trayectoria: [],
+  herramientas: [],
   opciones: {
     credito: true,
     barraNav: true,
@@ -1284,6 +1307,9 @@ export const vacioPortafolio = () => ({
   },
   tema: {
     preset: 'elegante-oscuro',
+    // Dirección de arte de la página (src/experiencias-portafolio.js); vacía = Clásica.
+    experiencia: '',
+    movimiento: 'completo',
     acento: '#C9A84C',
     colorTexto: '',
     colorSvg: '',
@@ -1746,8 +1772,11 @@ const desdeCatalogoPf = d => {
     serviciosWeb: (d.serviciosWeb || []).map(x => ({ ...L.serviciosWeb.nuevo(), ...x })),
     testimonios: (d.testimonios || []).map(x => ({ ...L.testimonios.nuevo(), ...x })),
     faqs: (d.faqs || []).map(x => ({ ...L.faqs.nuevo(), ...x })),
+    metricas: (d.metricas || []).map(x => ({ ...L.metricas.nuevo(), ...x })),
+    trayectoria: (d.trayectoria || []).map(x => ({ ...L.trayectoria.nuevo(), ...x })),
+    herramientas: (d.herramientas || []).map(texto => ({ id: uid(), texto })),
     opciones: { ...base.opciones, ...d.opciones, credito: true },
-    tema: {
+    tema: conExperienciaDePlantilla({
       ...base.tema,
       preset: TEMAS[d.tema] ? d.tema : 'elegante-oscuro',
       acento: t.acento,
@@ -1756,12 +1785,50 @@ const desdeCatalogoPf = d => {
       portada: t.portada,
       decoracion: t.decoracion,
       estilo: t.estilo
-    }
+    }, d.experiencia)
   };
+};
+
+// Una plantilla de portfolio puede traer su experiencia (dirección de arte): toma sus
+// tipografías, pero conserva los colores de la plantilla, que son los del rubro.
+export const conExperienciaDePlantilla = (tema, experiencia) => {
+  if (!experienciaValida(experiencia)) return tema;
+  const { fuenteTitulos, fuenteCuerpo } = temaConExperiencia(tema, experiencia, TEMAS);
+  return { ...tema, experiencia, fuenteTitulos, fuenteCuerpo };
 };
 
 Object.entries(PLANTILLAS_PORTFOLIO_CATALOGO).forEach(([id, { datos, ...meta }]) => {
   PLANTILLAS_PORTAFOLIO[id] = { ...meta, catalogo: true, crear: () => desdeCatalogoPf(datos()) };
+});
+
+// La experiencia (dirección de arte) con la que arranca cada plantilla de portfolio: así el
+// catálogo muestra composiciones distintas, no la misma página con otro color. Las plantillas
+// gratis usan experiencias gratis.
+export const EXPERIENCIA_DE_PLANTILLA_PF = {
+  'diseno-web': 'revista',
+  'software-producto': 'terminal',
+  'marketing-contenido': 'collage',
+  'conceptos-expertise': 'consultora',
+  'pf-oficios-reformas': 'consultora',
+  'pf-fotografia-bodas': 'atelier',
+  'pf-arquitectura-interiorismo': 'maison',
+  'pf-ilustracion-arte': 'collage',
+  'pf-ux-producto': 'sistema',
+  'pf-audiovisual': 'monografia',
+  'pf-musica-dj': 'pulso',
+  'pf-gastronomia-catering': 'revista',
+  'pf-consultoria-profesional': 'especialista',
+  'pf-fitness-bienestar': 'consultora'
+};
+Object.entries(EXPERIENCIA_DE_PLANTILLA_PF).forEach(([id, experiencia]) => {
+  const plantilla = PLANTILLAS_PORTAFOLIO[id];
+  if (!plantilla) return;
+  const crear = plantilla.crear;
+  plantilla.experiencia = experiencia;
+  plantilla.crear = () => {
+    const d = crear();
+    return { ...d, tema: conExperienciaDePlantilla(d.tema, experiencia) };
+  };
 });
 
 export const normalizarResumenPortafolio = (datos, { logoValido = logo => /^data:image\//.test(logo) } = {}) => {
@@ -1847,6 +1914,10 @@ export const normalizarPortafolio = (datos, { logoValido = logo => /^data:image\
     serviciosWeb: lista(d.serviciosWeb, LISTAS_PORTAFOLIO.serviciosWeb.nuevo),
     testimonios: lista(d.testimonios, LISTAS_PORTAFOLIO.testimonios.nuevo),
     faqs: lista(d.faqs, LISTAS_PORTAFOLIO.faqs.nuevo),
+    // Listas nuevas: los portfolios de antes no las tienen y quedan vacías.
+    metricas: lista(d.metricas, LISTAS_PORTAFOLIO.metricas.nuevo).slice(0, 12),
+    trayectoria: lista(d.trayectoria, LISTAS_PORTAFOLIO.trayectoria.nuevo).slice(0, 30),
+    herramientas: lista(d.herramientas, LISTAS_PORTAFOLIO.herramientas.nuevo).slice(0, 60),
     // Orden, secciones ocultas, títulos y textos propios (src/secciones.js).
     secciones: normalizarSecciones(d.secciones),
     opciones: {
@@ -1865,6 +1936,8 @@ export const normalizarPortafolio = (datos, { logoValido = logo => /^data:image\
       ...base.tema,
       ...temaEntrada,
       preset: presetValido,
+      experiencia: experienciaValida(temaEntrada.experiencia),
+      movimiento: movimientoValido(temaEntrada.movimiento),
       acento: esColorHex(temaEntrada.acento) ? texto(temaEntrada.acento).trim() : (presetDef.acento || base.tema.acento),
       colorTexto: esColorHex(temaEntrada.colorTexto) ? texto(temaEntrada.colorTexto).trim() : '',
       colorSvg: esColorHex(temaEntrada.colorSvg) ? texto(temaEntrada.colorSvg).trim() : '',
@@ -1917,6 +1990,15 @@ export const normalizarPortafolio = (datos, { logoValido = logo => /^data:image\
     f.pregunta = texto(f.pregunta);
     f.respuesta = texto(f.respuesta);
   });
+  n.metricas.forEach(m => {
+    m.valor = texto(m.valor).slice(0, 24);
+    m.etiqueta = texto(m.etiqueta).slice(0, 80);
+  });
+  n.trayectoria.forEach(t => {
+    ['periodo', 'rol', 'lugar'].forEach(k => { t[k] = texto(t[k]).slice(0, 120); });
+    t.descripcion = texto(t.descripcion).slice(0, 600);
+  });
+  n.herramientas.forEach(h => { h.texto = texto(h.texto).slice(0, 60); });
   if (!logoValido(n.emisor.logo)) n.emisor.logo = '';
   if (!logoValido(n.emisor.foto)) n.emisor.foto = '';
   if (!logoValido(n.portafolio.imagenPortada)) n.portafolio.imagenPortada = '';

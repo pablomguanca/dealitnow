@@ -18,7 +18,10 @@ const VACIAR_SECCION = {
   galeria: d => { d.galeria = []; },
   servicios: d => { d.serviciosWeb = []; },
   testimonios: d => { d.testimonios = []; },
-  faqs: d => { d.faqs = []; }
+  faqs: d => { d.faqs = []; },
+  metricas: d => { d.metricas = []; },
+  trayectoria: d => { d.trayectoria = []; },
+  herramientas: d => { d.herramientas = []; }
 };
 
 // Lo que se publica de un portfolio: sin los proyectos ocultos, sin el contenido de las

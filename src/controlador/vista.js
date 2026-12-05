@@ -3,10 +3,12 @@
 // Lo usan la vista del cliente y la vista previa del editor.
 
 import { $ } from '../lib/formato.js';
-import { aplicarTema } from '../lib/tema.js';
+import { aplicarTema, cargarFuente } from '../lib/tema.js';
 import { observarElementos, generarPropuestaHTML, marcaDeAguaHTML } from '../lib/render.js';
 import { generarPortafolioHTML } from '../lib/render-portafolio.js';
 import { ajustarTextosSiempre } from '../lib/ajustar-texto.js';
+import { montarMovimiento, desmontarMovimiento } from '../lib/movimiento.js';
+import { experienciaDe } from '../experiencias-portafolio.js';
 import { usosPro } from '../planes.js';
 import {
   abrirLightboxDesdeNodo,
@@ -85,20 +87,23 @@ export const renderPortafolio = () => {
     return;
   }
   const { doc, web, tipoPortada } = prepararDocumento(ctx.estadoPortafolio.tema);
-  doc.innerHTML = generarPortafolioHTML(conMarca(ctx.estadoPortafolio), {
-    web,
-    tipoPortada,
-    // Tocar el documento para editar, como en las propuestas: solo en el editor.
-    editable: !ctx.esCliente && !ctx.imprimiendo && !ctx.vistaPrevia
-  });
+  // Tocar el documento para editar, como en las propuestas: solo en el editor.
+  const editable = !ctx.esCliente && !ctx.imprimiendo && !ctx.vistaPrevia;
+  const experiencia = experienciaDe(ctx.estadoPortafolio.tema);
+  if (experiencia?.mono) cargarFuente(experiencia.mono);
+  doc.innerHTML = generarPortafolioHTML(conMarca(ctx.estadoPortafolio), { web, tipoPortada, editable });
   doc.classList.add('doc--portafolio');
   terminarDocumento(doc, web);
   ajustarTextosSiempre(doc);
+  // El movimiento de las experiencias: en el link y en la vista previa, no mientras se edita.
+  if (web && !editable) montarMovimiento(doc, { raizScroll: ctx.esCliente ? null : doc.closest('.visor') });
+  else desmontarMovimiento();
   if (!ctx.esCliente) despuesDeDibujar();
 };
 
 export const renderDocumento = () => {
   if (ctx.modoEditor === 'portafolio') return renderPortafolio();
+  desmontarMovimiento();
   document.body.classList.remove('editando-portafolio');
   const { doc, web, tipoDecoracion, tipoPortada } = prepararDocumento(ctx.estado.tema);
   doc.classList.remove('doc--portafolio');

@@ -36,8 +36,11 @@ export const SECCIONES_PROPUESTA = [
 // Secciones del portfolio (entre la portada y el contacto, que quedan fijos).
 export const SECCIONES_PORTAFOLIO = [
   { id: 'sobre', nombre: 'Sobre mí', titulo: 'Hola, soy (tu nombre)' },
+  { id: 'metricas', nombre: 'Números', titulo: 'En números' },
   { id: 'video', nombre: 'Video', titulo: 'Mirá cómo trabajo', campoTitulo: 'video.titulo' },
   { id: 'proyectos', nombre: 'Proyectos', titulo: 'Proyectos' },
+  { id: 'trayectoria', nombre: 'Trayectoria', titulo: 'Trayectoria' },
+  { id: 'herramientas', nombre: 'Herramientas', titulo: 'Herramientas' },
   { id: 'galeria', nombre: 'Galería', titulo: 'Galería', campoTitulo: 'opciones.galeriaTitulo' },
   { id: 'servicios', nombre: 'Servicios', titulo: 'Servicios', campoTitulo: 'opciones.serviciosTitulo' },
   { id: 'testimonios', nombre: 'Testimonios', titulo: 'Lo que dicen mis clientes' },

@@ -3,6 +3,7 @@
 import { FUENTES_TITULOS, FUENTES_CUERPO, COMBINACIONES_FUENTES, PLANTILLAS } from '../../modelo.js';
 import { TEMAS_CATALOGO } from '../../plantillas-catalogo.js';
 import { PLANTILLAS_PORTFOLIO_CATALOGO } from '../../portfolios-catalogo.js';
+import { DireccionArte } from './DireccionArte.jsx';
 
 // Todas las plantillas de propuesta (atajos y catálogo ampliado), para el botón del explorador.
 const CANTIDAD = Object.keys(PLANTILLAS).length;
@@ -117,6 +118,8 @@ export function DesignStudio() {
             </p>
           </div>
 
+          <DireccionArte />
+
           <h3 className="separador-campos">Tema visual</h3>
           <div className="temas" id="temas-grid">
             <button type="button" className="tema-card" data-tema="lienzo-blanco">
@@ -221,8 +224,8 @@ export function DesignStudio() {
             ))}
           </div>
 
-          <h3 data-solo-propuesta className="separador-campos">Decoración gráfica</h3>
-          <div data-solo-propuesta className="opciones-visuales" id="decoraciones-grid">
+          <h3 data-solo-propuesta data-sin-portafolio className="separador-campos">Decoración gráfica</h3>
+          <div data-solo-propuesta data-sin-portafolio className="opciones-visuales" id="decoraciones-grid">
             <button type="button" className="opcion-visual opcion-visual--activa" data-decoracion="marco">
               <svg viewBox="0 0 36 24" aria-hidden="true"><rect x="3" y="3" width="30" height="18" fill="none" stroke="currentColor" strokeWidth="1.3"/><rect x="5.5" y="5.5" width="25" height="13" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.55"/><circle cx="27" cy="8.5" r="3.2" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.7"/><polygon points="18,1.8 19.6,3 18,4.2 16.4,3" fill="currentColor"/></svg>
               <span>Marco</span>
@@ -253,8 +256,8 @@ export function DesignStudio() {
             </button>
           </div>
 
-          <h3 data-solo-propuesta className="separador-campos">Disposición de portada</h3>
-          <div data-solo-propuesta className="opciones-visuales opciones-visuales--4" id="portadas-grid">
+          <h3 data-solo-propuesta data-portada-clasica className="separador-campos">Disposición de portada</h3>
+          <div data-solo-propuesta data-portada-clasica className="opciones-visuales opciones-visuales--4" id="portadas-grid">
             <button type="button" className="opcion-visual opcion-visual--activa" data-portada="editorial">
               <svg viewBox="0 0 36 24" aria-hidden="true"><rect x="4" y="4" width="10" height="2" fill="currentColor"/><rect x="4" y="10" width="24" height="4" fill="currentColor"/><rect x="4" y="19" width="28" height="1.5" fill="currentColor" opacity="0.45"/></svg>
               <span>Editorial</span>

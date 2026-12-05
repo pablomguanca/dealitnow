@@ -116,6 +116,11 @@ export const htmlPerfil = ({ contenido, slug, url, imagen, cuadrada, indexable }
   const proyectos = proyectosVisibles(contenido).slice(0, 30);
   const servicios = (Array.isArray(contenido?.serviciosWeb) ? contenido.serviciosWeb : []).filter(s => s?.titulo?.trim()).slice(0, 20);
   const redes = [e.web, e.linkedin, e.behance, e.github, e.instagram].map(urlExterna).filter(Boolean);
+  // Herramientas y especialidades (lo que sabe hacer) y trayectoria, si las cargó.
+  const saberes = [...(Array.isArray(contenido?.especialidades) ? contenido.especialidades : []), ...(Array.isArray(contenido?.herramientas) ? contenido.herramientas : [])]
+    .map(x => String(x?.texto || '').trim()).filter(Boolean).slice(0, 40);
+  const trayectoria = (Array.isArray(contenido?.trayectoria) ? contenido.trayectoria : [])
+    .filter(t => String(t?.rol || '').trim() || String(t?.lugar || '').trim()).slice(0, 20);
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
@@ -128,6 +133,7 @@ export const htmlPerfil = ({ contenido, slug, url, imagen, cuadrada, indexable }
       ...(e.rol?.trim() ? { jobTitle: e.rol.trim() } : {}),
       ...(e.ubicacion?.trim() ? { address: { '@type': 'PostalAddress', addressLocality: e.ubicacion.trim() } } : {}),
       ...(redes.length ? { sameAs: redes } : {}),
+      ...(saberes.length ? { knowsAbout: saberes } : {}),
       ...(cuadrada ? { image: imagen } : {})
     }
   };
@@ -165,6 +171,10 @@ ${pf.subtitulo?.trim() ? `<p>${esc(pf.subtitulo.trim())}</p>` : ''}
 ${e.presentacion?.trim() ? `<p>${esc(e.presentacion.trim())}</p>` : ''}
 ${proyectos.length ? `<h2>Proyectos</h2>\n${proyectos.map(p => `<article><h3>${esc(p.titulo || 'Proyecto')}</h3>${p.categoria?.trim() ? `<p>${esc(p.categoria.trim())}</p>` : ''}${p.destacado?.trim() ? `<p>${esc(p.destacado.trim())}</p>` : ''}${p.descripcion?.trim() ? `<p>${esc(p.descripcion.trim())}</p>` : ''}</article>`).join('\n')}` : ''}
 ${servicios.length ? `<h2>Servicios</h2>\n<ul>${servicios.map(s => `<li>${esc(s.titulo.trim())}${s.descripcion?.trim() ? ` — ${esc(s.descripcion.trim())}` : ''}</li>`).join('')}</ul>` : ''}
+${trayectoria.length ? `<h2>Trayectoria</h2>
+<ul>${trayectoria.map(t => `<li>${[t.periodo, t.rol, t.lugar].map(v => String(v || '').trim()).filter(Boolean).map(esc).join(' · ')}</li>`).join('')}</ul>` : ''}
+${saberes.length ? `<h2>Especialidades y herramientas</h2>
+<p>${saberes.map(esc).join(', ')}</p>` : ''}
 <p><a href="${esc(url)}">Ver la página de ${esc(String(e.nombre || '').trim() || 'este profesional')}</a></p>
 </main>
 </body>

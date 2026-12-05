@@ -12,6 +12,8 @@ import { esc, parrafos } from './formato.js';
 import { atributoEditar } from '../editar-documento.js';
 import { ENCUADRES_IMAGEN } from '../modelo.js';
 import { SECCIONES_PORTAFOLIO, TEXTOS_PORTAFOLIO, ordenarBloques, tituloDeSeccion, textoDe } from '../secciones.js';
+import { experienciaDe, movimientoValido } from '../experiencias-portafolio.js';
+import { heroExperienciaHTML, obrasHTML, cintaHTML } from './render-experiencias.js';
 
 // Número de cada sección: se pone después de ordenarlas (el dueño elige el orden).
 const NUM = '§N§';
@@ -109,6 +111,13 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
   const servicios = (s.serviciosWeb || []).filter(sw => sw && (sw.titulo.trim() || sw.descripcion.trim() || sw.imagen));
   const testimonios = (s.testimonios || []).filter(t => t && (t.texto.trim() || t.autor.trim()));
   const faqs = (s.faqs || []).filter(f => f && (f.pregunta.trim() || f.respuesta.trim()));
+  const metricas = (s.metricas || []).filter(m => m && String(m.valor || '').trim());
+  const trayectoria = (s.trayectoria || []).filter(t => t && (String(t.rol || '').trim() || String(t.lugar || '').trim()));
+  const herramientas = (s.herramientas || []).filter(h => h && String(h.texto || '').trim());
+  // Experiencia (dirección de arte): sin ella, la página es la Clásica de siempre.
+  const x = experienciaDe(s.tema);
+  // Portadas que muestran los números del dueño: ahí no se repite la sección «En números».
+  const metricasEnHero = !!x && ['perfil', 'plano'].includes(x.hero) && metricas.length > 0;
 
   // Contacto: WhatsApp o email, con un mensaje que ya dice de dónde viene.
   const saludo = `Hola${nombre ? ` ${nombre.split(' ')[0]}` : ''}!`;
@@ -117,9 +126,10 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
   const mailUrl = armarEnlaceEmail(`Consulta desde tu página: ${tituloPf}`, msgContacto, e);
   const principalUrl = waUrl || mailUrl;
   const ctaLabel = pf.ctaTexto.trim() || 'Contactar';
+  const magnetico = x ? ' data-magnetico' : '';
   const botonCta = (clase, extra = '') => (principalUrl
-    ? `<a class="boton ${clase}" href="${esc(principalUrl)}" target="_blank" rel="noopener" data-enlace-cliente>${esc(ctaLabel)}${extra}</a>`
-    : `<button type="button" class="boton ${clase}" data-accion="contacto-demo">${esc(ctaLabel)}${extra}</button>`);
+    ? `<a class="boton ${clase}" href="${esc(principalUrl)}" target="_blank" rel="noopener" data-enlace-cliente${magnetico}>${esc(ctaLabel)}${extra}</a>`
+    : `<button type="button" class="boton ${clase}" data-accion="contacto-demo"${magnetico}>${esc(ctaLabel)}${extra}</button>`);
 
   // ---------- Portada ----------
   const foto = pf.imagenPortada || '';
@@ -178,6 +188,29 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
       </div>
       ${datosHero.length ? `<dl class="pf-hero__datos">${datosHero.map(([v, t, k, enPalabras]) => `<div${enPalabras ? ' class="pf-hero__dato--texto"' : ''}${ed(k)}><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
     </header>`;
+
+  const portadaFinal = x ? heroExperienciaHTML(x, {
+    ed,
+    web,
+    titulo,
+    nombre,
+    rol: e.rol.trim(),
+    insignia: pf.insignia.trim(),
+    subtitulo: pf.subtitulo.trim(),
+    disponibilidad: pf.disponibilidad.trim(),
+    ubicacion: e.ubicacion?.trim() || '',
+    anio: new Date().getFullYear(),
+    marca,
+    conFoto: !!foto,
+    visual,
+    datos: metricasEnHero
+      ? metricas.slice(0, 4).map((m, i) => [m.valor.trim(), m.etiqueta.trim(), `pf:metricas:${s.metricas.indexOf(m)}:valor`, i])
+      // Los mismos datos de la Clásica, sin escapar (la portada de la experiencia escapa).
+      : datosHero.map(([v, t, k]) => [k === 'emisor.ubicacion' ? e.ubicacion.trim() : v, t, k]),
+    botonCta: botonCta('boton--primario boton--grande'),
+    verProyectos: proyectos.length ? `<a class="pf-h__ver" href="#sec-proyectos" data-scroll-interno><span${edT('hero-verProyectos')}>${esc(t('hero-verProyectos'))}</span>${ICONO_FLECHA}</a>` : '',
+    especialidades: especialidades.map(x2 => x2.texto.trim())
+  }) : portada;
 
   // ---------- Secciones ----------
   const secciones = [];
@@ -266,9 +299,55 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
     sumar('sec-proyectos', 'Proyectos', `
       <section class="pf-sec pf-sec--proyectos" id="sec-proyectos">
         ${cabeceraHTML({ num: num(), titulo: tit('proyectos', 'Proyectos'), claveTitulo: kTit('proyectos'), ed })}
-        ${indice}
-        <div class="pf-casos">${casos}</div>
+        ${x ? obrasHTML(x, { proyectos, kp, web, usaLightbox, editable }) : `${indice}
+        <div class="pf-casos">${casos}</div>`}
       </section>`, 'proyectos');
+  }
+
+  // ---------- Números, trayectoria y herramientas (en todas las experiencias) ----------
+  if (metricas.length && !metricasEnHero) {
+    const km = clave('metricas', s.metricas);
+    sumar('sec-metricas', tit('metricas', 'En números'), `
+      <section class="pf-sec pf-sec--metricas" id="sec-metricas">
+        ${cabeceraHTML({ num: num(), titulo: tit('metricas', 'En números'), claveTitulo: kTit('metricas'), ed })}
+        <dl class="pf-numeros" data-cantidad="${Math.min(metricas.length, 6)}">${metricas.map(m => `
+          <div class="pf-numeros__item"${km(m)}>
+            <dt${km(m, 'etiqueta')}>${esc(m.etiqueta.trim())}</dt>
+            <dd${km(m, 'valor')} data-contar>${esc(m.valor.trim())}</dd>
+          </div>`).join('')}</dl>
+      </section>`, 'metricas');
+  }
+
+  if (trayectoria.length) {
+    const kt = clave('trayectoria', s.trayectoria);
+    sumar('sec-trayectoria', tit('trayectoria', 'Trayectoria'), `
+      <section class="pf-sec pf-sec--trayectoria" id="sec-trayectoria">
+        ${cabeceraHTML({ num: num(), titulo: tit('trayectoria', 'Trayectoria'), claveTitulo: kTit('trayectoria'), ed })}
+        <ol class="pf-trayecto">${trayectoria.map(tr => `
+          <li class="pf-trayecto__item"${kt(tr)}>
+            ${tr.periodo.trim() ? `<p class="pf-trayecto__periodo"${kt(tr, 'periodo')}>${esc(tr.periodo.trim())}</p>` : '<p class="pf-trayecto__periodo"></p>'}
+            <div class="pf-trayecto__texto">
+              ${tr.rol.trim() ? `<h3 class="pf-trayecto__rol"${kt(tr, 'rol')}>${esc(tr.rol.trim())}</h3>` : ''}
+              ${tr.lugar.trim() ? `<p class="pf-trayecto__lugar"${kt(tr, 'lugar')}>${esc(tr.lugar.trim())}</p>` : ''}
+              ${tr.descripcion.trim() ? `<p class="pf-trayecto__desc"${kt(tr, 'descripcion')}>${esc(tr.descripcion.trim()).replace(/\n/g, '<br>')}</p>` : ''}
+            </div>
+          </li>`).join('')}</ol>
+      </section>`, 'trayectoria');
+  }
+
+  if (herramientas.length) {
+    const kh = clave('herramientas', s.herramientas);
+    const textos = herramientas.map(h => h.texto.trim());
+    // En las experiencias creativas, una cinta que se desliza (en el editor, la lista quieta
+    // para poder tocar cada una).
+    const enCinta = x?.herramientas === 'cinta' && !editable;
+    sumar('sec-herramientas', tit('herramientas', 'Herramientas'), `
+      <section class="pf-sec pf-sec--herramientas" id="sec-herramientas">
+        ${cabeceraHTML({ num: num(), titulo: tit('herramientas', 'Herramientas'), claveTitulo: kTit('herramientas'), ed })}
+        ${enCinta
+          ? cintaHTML(textos, { clase: 'pf-cinta--herramientas' })
+          : `<ul class="pf-herramientas">${herramientas.map(h => `<li${kh(h, 'texto')}>${esc(h.texto.trim())}</li>`).join('')}</ul>`}
+      </section>`, 'herramientas');
   }
 
   if (galeria.length) {
@@ -381,14 +460,26 @@ export const generarPortafolioHTML = (s, { web = true, tipoPortada = 'editorial'
     ? ''
     : '<p class="doc-nota pf-vacio">Sumá tus proyectos, fotos y servicios desde el editor para armar tu página.</p>';
 
-  return `
-    ${portada}
+  // Las fotos de abajo de la portada se cargan cuando se acercan a la pantalla.
+  const cuerpo = diferirImagenes(ordenadas.map(b => b.html).join(''));
+
+  const pagina = `
+    ${portadaFinal}
     ${nav}
     <div class="pf-cuerpo">
       ${vacio}
-      ${ordenadas.map(b => b.html).join('')}
+      ${cuerpo}
     </div>
-    ${contacto}
+    ${x ? contacto.replace(/class="boton /g, 'data-magnetico class="boton ') : contacto}
     ${pie}
     ${barraInferior}`;
+
+  // Con una experiencia, todo va dentro de su envoltorio: sus estilos no tocan la Clásica ni
+  // las propuestas. `data-movimiento` lo lee src/lib/movimiento.js.
+  return x
+    ? `<div class="pfx" data-experiencia="${esc(s.tema.experiencia)}" data-direccion="${esc(x.direccion)}" data-hero="${esc(x.hero)}" data-movimiento="${esc(movimientoValido(s.tema.movimiento))}">${pagina}</div>`
+    : pagina;
 };
+
+// loading="lazy" a las imágenes que no lo tienen (la portada no pasa por acá: se ve de entrada).
+export const diferirImagenes = html => html.replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" decoding="async" ');

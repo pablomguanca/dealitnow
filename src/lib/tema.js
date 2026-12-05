@@ -62,7 +62,7 @@ const clampNumero = (val, min, max, def = 100) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def;
 };
 
-const FUENTES_UN_PESO = ['Bebas Neue', 'Archivo Black', 'DM Serif Display'];
+const FUENTES_UN_PESO = ['Bebas Neue', 'Archivo Black', 'DM Serif Display', 'Instrument Serif'];
 const fuentesEnUso = new Set();
 export const cargarFuente = nombre => {
   if (!nombre || fuentesEnUso.has(nombre) || typeof document === 'undefined') return;

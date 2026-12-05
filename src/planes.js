@@ -2,6 +2,7 @@
 // decide: la app solo las usa para mostrar el estado. Ver «Planes» en CLAUDE.md.
 
 import { TEMAS, PLANTILLAS, PLANTILLAS_PORTAFOLIO } from './modelo.js';
+import { experienciaDe } from './experiencias-portafolio.js';
 
 export const LIMITE_ENVIOS_GRATIS = 2; // propuestas enviadas (links activados) por mes calendario
 export const LIMITE_PORTAFOLIOS_GRATIS = 1; // portfolios con el link activo a la vez
@@ -70,6 +71,8 @@ export const usosPro = (documento, { esPortafolio = false } = {}) => {
   if (tema?.plan === 'pro') usos.push({ tipo: 'tema', nombre: tema.nombre });
   const plantilla = (esPortafolio ? PLANTILLAS_PORTAFOLIO : PLANTILLAS)[documento?.plantilla];
   if (plantilla?.plan === 'pro') usos.push({ tipo: 'plantilla', nombre: plantilla.nombre });
+  const experiencia = esPortafolio ? experienciaDe(documento?.tema) : null;
+  if (experiencia?.plan === 'pro') usos.push({ tipo: 'experiencia', nombre: `Experiencia ${experiencia.nombre}` });
   return usos;
 };
 

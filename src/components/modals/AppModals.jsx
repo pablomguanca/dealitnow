@@ -327,6 +327,49 @@ const TPL_FAQS = `<div class="item">
     </div>
   </div>`;
 
+const TPL_METRICAS = `<div class="item item--fila">
+    <label class="campo">
+      <span class="visualmente-oculto">Número</span>
+      <input class="control" type="text" maxlength="24" data-item-pf="valor" placeholder="Ej.: +120">
+    </label>
+    <label class="campo">
+      <span class="visualmente-oculto">Qué significa</span>
+      <input class="control" type="text" maxlength="80" data-item-pf="etiqueta" placeholder="Ej.: proyectos entregados">
+    </label>
+    <div class="item__controles" data-controles></div>
+  </div>`;
+const TPL_TRAYECTORIA = `<div class="item">
+    <div class="item__cabecera">
+      <span class="item__titulo">Etapa <span data-orden></span></span>
+      <div class="item__controles" data-controles></div>
+    </div>
+    <div class="grilla">
+      <label class="campo">
+        <span class="campo__etiqueta">Período</span>
+        <input class="control" type="text" maxlength="120" data-item-pf="periodo" placeholder="Ej.: 2021 — hoy">
+      </label>
+      <label class="campo">
+        <span class="campo__etiqueta">Rol o título</span>
+        <input class="control" type="text" maxlength="120" data-item-pf="rol" placeholder="Ej.: Directora de arte">
+      </label>
+      <label class="campo campo--ancho">
+        <span class="campo__etiqueta">Dónde</span>
+        <input class="control" type="text" maxlength="120" data-item-pf="lugar" placeholder="Ej.: Estudio Norte · Buenos Aires">
+      </label>
+      <label class="campo campo--ancho">
+        <span class="campo__etiqueta">Qué hiciste (opcional)</span>
+        <textarea class="control" rows="2" maxlength="600" data-item-pf="descripcion" placeholder="Ej.: Lideré el rediseño de marca de 12 clientes gastronómicos."></textarea>
+      </label>
+    </div>
+  </div>`;
+const TPL_HERRAMIENTAS = `<div class="item item--fila">
+    <label class="campo">
+      <span class="visualmente-oculto">Herramienta</span>
+      <input class="control" type="text" maxlength="60" data-item-pf="texto" placeholder="Ej.: Figma">
+    </label>
+    <div class="item__controles" data-controles></div>
+  </div>`;
+
 export function AppModals() {
   return (
     <>
@@ -438,6 +481,9 @@ export function AppModals() {
       <template id="tpl-serviciosWeb" dangerouslySetInnerHTML={{ __html: TPL_SERVICIOSWEB }} />
       <template id="tpl-testimonios" dangerouslySetInnerHTML={{ __html: TPL_TESTIMONIOS }} />
       <template id="tpl-faqs" dangerouslySetInnerHTML={{ __html: TPL_FAQS }} />
+      <template id="tpl-metricas" dangerouslySetInnerHTML={{ __html: TPL_METRICAS }} />
+      <template id="tpl-trayectoria" dangerouslySetInnerHTML={{ __html: TPL_TRAYECTORIA }} />
+      <template id="tpl-herramientas" dangerouslySetInnerHTML={{ __html: TPL_HERRAMIENTAS }} />
       <VisorLightbox />
     </>
   );

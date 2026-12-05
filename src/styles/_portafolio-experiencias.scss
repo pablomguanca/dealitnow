@@ -1,0 +1,2144 @@
+// Experiencias del portfolio (src/experiencias-portafolio.js, src/lib/render-experiencias.js).
+// Todo vive dentro de .pfx (el envoltorio que pone render-portafolio.js), así la Clásica y las
+// propuestas no cambian. Colores: las variables del tema (--portada-* en la portada, --d-* en
+// el cuerpo, --dorado el acento y --acento-tinta lo que va encima); cada experiencia funciona
+// en claro y en oscuro.
+//
+// Responsive con container queries (el documento mide su propio ancho, igual que la vista
+// «Celular» del editor): primero el celular, después la composición de pantalla grande.
+//
+// Movimiento: solo con .pf-mov (lo pone src/lib/movimiento.js en el link y la vista previa).
+// Sin esa clase (editor, impresión, prefers-reduced-motion, sin JavaScript) todo se ve quieto
+// y completo. Solo se animan transform, opacity y clip-path.
+
+// Números y trayectoria y herramientas también se ven en la Clásica: su base va afuera.
+
+// .doc delante: le gana a «.doc p» (márgenes de los párrafos).
+.doc {
+  /* ---------- Secciones nuevas (todas las experiencias y la Clásica) ---------- */
+
+  .pf-numeros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid var(--d-linea);
+
+    &__item {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      gap: 0.5em;
+      padding: 1.4em 1.2em 1.6em 0;
+      border-bottom: 1px solid var(--d-linea);
+    }
+
+    dd {
+      margin: 0;
+      font-family: var(--fuente-display);
+      font-size: clamp(2.4em, 6cqw, 4.2em);
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      color: var(--d-acento);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    dt {
+      max-width: 16em;
+      font-size: 0.9em;
+      line-height: 1.4;
+      color: var(--d-suave);
+    }
+  }
+
+  .pf-trayecto {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--d-linea);
+
+    &__item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.4em 2em;
+      padding: 1.5em 0;
+      border-bottom: 1px solid var(--d-linea);
+    }
+
+    &__periodo {
+      margin: 0;
+      font-size: 0.82em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--d-acento);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__rol {
+      margin: 0;
+      font-family: var(--fuente-display);
+      font-size: 1.45em;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+
+    &__lugar {
+      margin: 0.25em 0 0;
+      color: var(--d-suave);
+    }
+
+    &__desc {
+      max-width: 38em;
+      margin: 0.7em 0 0;
+      color: var(--d-suave);
+      line-height: 1.6;
+    }
+  }
+
+  @container (min-width: 700px) {
+    .pf-trayecto__item {
+      grid-template-columns: 12em minmax(0, 1fr);
+    }
+
+    .pf-trayecto__periodo {
+      padding-top: 0.4em;
+    }
+  }
+
+  .pf-herramientas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 0.5em 1em;
+      border: 1px solid var(--d-linea);
+      border-radius: 999px;
+      font-size: 0.92em;
+      color: var(--d-texto);
+    }
+  }
+
+}
+
+/* ---------- Cinta que se desliza (marquesina) ---------- */
+
+.pf-cinta {
+  overflow: hidden;
+  // Se desvanece en los bordes en lugar de cortarse en seco.
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+
+  &__pista {
+    display: flex;
+    width: max-content;
+  }
+
+  &__tira {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 1.2em;
+    margin: 0;
+    padding: 0 1.2em 0 0;
+    list-style: none;
+    white-space: nowrap;
+  }
+
+  &__sep {
+    color: var(--dorado);
+  }
+
+  // Sin movimiento, la segunda copia sobra.
+  .pf-cinta__tira[aria-hidden] {
+    display: none;
+  }
+}
+
+.pf-mov .pf-cinta {
+  .pf-cinta__tira[aria-hidden] {
+    display: flex;
+  }
+
+  .pf-cinta__pista {
+    animation: pf-cinta 38s linear infinite;
+  }
+
+  &:hover .pf-cinta__pista {
+    animation-play-state: paused;
+  }
+}
+
+.pf-cinta--herramientas {
+  margin-inline: calc(var(--pf-gutter) * -1);
+  padding-block: 0.4em;
+  font-family: var(--fuente-display);
+  font-size: clamp(1.8em, 5.4cqw, 3.6em);
+  line-height: 1.1;
+  // En el editor (sin movimiento) se ve como una lista que se puede leer completa.
+  .pf-cinta__tira {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+.pf-mov .pf-cinta--herramientas .pf-cinta__tira {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+@keyframes pf-cinta {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ---------- Envoltorio ---------- */
+
+.pfx {
+  position: relative;
+  // Lo que sigue al cursor (el índice) se ubica respecto de la página.
+  overflow-x: clip;
+  background: var(--d-fondo);
+  color: var(--d-texto);
+
+  ::selection {
+    background: var(--dorado);
+    color: var(--acento-tinta);
+  }
+
+  // Foco visible y claro, también sobre fotos.
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--dorado);
+    outline-offset: 3px;
+  }
+}
+
+// Barra de progreso de lectura (la agrega movimiento.js).
+.pf-progreso {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  height: 2px;
+  margin-bottom: -2px;
+  background: var(--dorado);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+// Dentro de .pfx: le gana a «.doc p» y no toca la Clásica.
+.pfx {
+  /* ---------- Portada: base compartida ---------- */
+
+  .pf-h {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "barra" "meta" "texto" "visual" "datos" "cinta";
+    align-content: start;
+    gap: 2em;
+    padding: calc(1.4em * var(--esp)) var(--pf-gutter) calc(3.2em * var(--esp));
+    overflow: hidden;
+    background: var(--portada-fondo);
+    color: var(--portada-texto);
+
+    &__fondo {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    &__barra {
+      grid-area: barra;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8em 1.2em;
+    }
+
+    &__meta {
+      grid-area: meta;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4em 1.6em;
+      margin: 0;
+      font-size: 0.76em;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--portada-apagado);
+    }
+
+    &__estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55em;
+      padding: 0.4em 0.9em;
+      border: 1px solid var(--portada-linea);
+      border-radius: 999px;
+      font-size: 0.78em;
+      color: var(--portada-apagado);
+
+      i {
+        flex: none;
+        width: 0.55em;
+        height: 0.55em;
+        border-radius: 50%;
+        background: #22C55E;
+        box-shadow: 0 0 0 0.25em rgba(34, 197, 94, 0.2);
+      }
+    }
+
+    &__texto {
+      grid-area: texto;
+      position: relative;
+      z-index: 2;
+      min-width: 0;
+    }
+
+    &__etiqueta {
+      margin: 0 0 1.1em;
+      font-size: 0.78em;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--portada-acento);
+    }
+
+    &__titulo {
+      margin: 0;
+      font-family: var(--fuente-display);
+      font-size: calc(clamp(2.3em, 9cqw, 7.4em) * var(--escala-titulo-portada, 1));
+      font-weight: 500;
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      overflow-wrap: normal;
+      hyphens: manual;
+    }
+
+    &__sub {
+      max-width: 34em;
+      margin: 1.3em 0 0;
+      font-size: 1.1em;
+      line-height: 1.55;
+      color: var(--portada-apagado);
+    }
+
+    &__firma {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.3em 0.9em;
+      margin: 1.5em 0 0;
+      font-size: 0.92em;
+    }
+
+    &__nombre {
+      font-weight: 700;
+    }
+
+    &__rol {
+      color: var(--portada-apagado);
+    }
+
+    &__acciones {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.8em 1.6em;
+      margin-top: 2em;
+    }
+
+    &__ver {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      min-height: 44px;
+      font-weight: 600;
+      color: var(--portada-texto);
+      text-decoration: none;
+
+      svg {
+        width: 1em;
+        height: 1em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        transform: rotate(90deg);
+        transition: transform 0.4s var(--ease-out-expo);
+      }
+
+      &:hover svg {
+        transform: rotate(90deg) translateX(0.25em);
+      }
+    }
+
+    &__visual {
+      grid-area: visual;
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      transform: translate3d(0, var(--pf-py, 0), 0);
+      will-change: transform;
+
+      .pf-hero__foto,
+      .pf-hero__arte {
+        height: 100%;
+      }
+
+      .pf-hero__arte {
+        min-height: 14em;
+      }
+    }
+
+    &__datos {
+      grid-area: datos;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+      gap: 1.2em 1.6em;
+      margin: 0;
+      padding-top: 1.4em;
+      border-top: 1px solid var(--portada-linea);
+
+      div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+        gap: 0.35em;
+        min-width: 0;
+      }
+
+      dd {
+        margin: 0;
+        font-family: var(--fuente-display);
+        font-size: clamp(1.6em, 4cqw, 2.6em);
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      dt {
+        font-size: 0.78em;
+        color: var(--portada-apagado);
+      }
+    }
+
+    > .pf-cinta {
+      grid-area: cinta;
+      margin-inline: calc(var(--pf-gutter) * -1);
+    }
+  }
+
+  // Palabras del título: cada una en su caja, para revelarlas de a una.
+  .pf-w {
+    display: inline-block;
+    // El recorte deja ver la palabra solo dentro de su línea (con aire para los rasgos que bajan).
+    overflow: clip;
+    overflow-clip-margin: 0.12em;
+    padding-bottom: 0.06em;
+    margin-bottom: -0.06em;
+    vertical-align: top;
+
+    > span {
+      display: inline-block;
+    }
+  }
+
+  // Formas de la foto en la portada de las experiencias (FOTO_PORTADA): las mismas que la Clásica.
+  .pf-h .pf-hero__foto {
+    margin: 0;
+
+    &[data-forma="vertical"] { aspect-ratio: 4 / 5; }
+    &[data-forma="cuadrada"] { aspect-ratio: 1 / 1; }
+    &[data-forma="horizontal"] { aspect-ratio: 4 / 3; }
+    &[data-forma="panoramica"] { aspect-ratio: 16 / 9; }
+    &[data-forma="auto"] { aspect-ratio: 4 / 5; }
+
+    &[data-forma="natural"] {
+      aspect-ratio: auto;
+
+      .pf-marco,
+      .pf-marco img {
+        height: auto;
+      }
+    }
+
+    &[data-mascara="redondeada"] .pf-marco { border-radius: 1.4em; }
+    &[data-mascara="arco"] .pf-marco { border-radius: 999em 999em 0.3em 0.3em; }
+
+    &[data-mascara="circulo"] {
+      aspect-ratio: 1 / 1;
+
+      .pf-marco { border-radius: 50%; }
+    }
+  }
+
+  /* ---------- Portadas ---------- */
+
+  // Revista: cabecera de revista arriba, título monumental de lado a lado, foto desplazada.
+  .pf-h--revista {
+    .pf-h__meta {
+      justify-content: space-between;
+      padding: 0.9em 0;
+      border-block: 1px solid var(--portada-linea);
+    }
+
+    .pf-h__titulo {
+      font-size: calc(clamp(2.6em, 11cqw, 9.6em) * var(--escala-titulo-portada, 1));
+      line-height: 0.92;
+    }
+
+    .pf-h__sub {
+      font-size: 1.2em;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--revista {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas:
+        "barra barra"
+        "meta meta"
+        "texto texto"
+        "datos visual"
+        "cinta cinta";
+      column-gap: 4em;
+
+      .pf-h__visual {
+        margin-top: -6em;
+      }
+
+      .pf-h__datos {
+        align-self: end;
+      }
+    }
+  }
+
+  // Monografía: portada a sangre (foto de fondo, o el monograma gigante), título abajo.
+  .pf-h--completa {
+    min-height: min(100svh, 56em);
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas: "barra" "." "texto" "datos";
+
+    .pf-h__visual {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+
+      .pf-hero__foto {
+        aspect-ratio: auto !important;
+        height: 100%;
+      }
+
+      .pf-marco {
+        border-radius: 0 !important;
+      }
+
+      .pf-hero__arte {
+        height: 100%;
+        background: transparent;
+        color: var(--portada-texto);
+        opacity: 0.09;
+      }
+
+      .pf-hero__palabra {
+        display: none;
+      }
+    }
+
+    // Con foto: velo para que el título se lea siempre.
+    &.pf-h--con-foto {
+      color: #fff;
+      --portada-texto: #fff;
+      --portada-apagado: rgba(255, 255, 255, 0.78);
+      --portada-linea: rgba(255, 255, 255, 0.28);
+
+      .pf-h__visual::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.08) 35%, rgba(0, 0, 0, 0.72) 100%);
+      }
+    }
+
+    .pf-h__titulo {
+      font-size: calc(clamp(2.4em, 10cqw, 8.6em) * var(--escala-titulo-portada, 1));
+    }
+  }
+
+  // Atelier: centrada, serena, con la foto en arco debajo del título.
+  .pf-h--centrada {
+    justify-items: center;
+    text-align: center;
+    padding-block: calc(1.4em * var(--esp)) calc(5em * var(--esp));
+
+    .pf-h__barra {
+      justify-self: stretch;
+    }
+
+    .pf-h__etiqueta {
+      display: inline-flex;
+      align-items: center;
+      gap: 1em;
+      letter-spacing: 0.32em;
+      font-weight: 500;
+
+      &::before,
+      &::after {
+        content: "";
+        width: 2.4em;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.6;
+      }
+    }
+
+    .pf-h__titulo {
+      max-width: 14em;
+      margin-inline: auto;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.02;
+    }
+
+    .pf-h__sub {
+      margin-inline: auto;
+    }
+
+    .pf-h__firma,
+    .pf-h__acciones {
+      justify-content: center;
+    }
+
+    .pf-h__visual {
+      width: min(100%, 26em);
+      margin-top: 1em;
+
+      .pf-hero__foto[data-forma="auto"] {
+        aspect-ratio: 4 / 5;
+
+        .pf-marco {
+          border-radius: 999em 999em 0 0;
+        }
+      }
+
+      .pf-hero__arte {
+        aspect-ratio: 4 / 5;
+        border-radius: 999em 999em 0 0;
+      }
+    }
+
+    .pf-h__datos {
+      justify-self: stretch;
+      text-align: left;
+    }
+  }
+
+  // Maison: dos mitades; la foto ocupa toda la altura de su lado.
+  .pf-h--mitades {
+    .pf-h__titulo {
+      font-weight: 400;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--mitades {
+      min-height: min(100svh, 52em);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr auto;
+      grid-template-areas:
+        "barra visual"
+        "meta visual"
+        "texto visual"
+        "datos visual";
+      column-gap: 0;
+      padding-right: 0;
+      padding-block: 0;
+
+      > :not(.pf-h__visual):not(.pf-h__fondo) {
+        padding-right: 3.5em;
+      }
+
+      .pf-h__barra {
+        padding-top: 1.4em;
+      }
+
+      .pf-h__texto {
+        align-self: end;
+      }
+
+      .pf-h__datos {
+        margin-bottom: 2.6em;
+      }
+
+      .pf-h__visual {
+        align-self: stretch;
+        transform: none;
+
+        .pf-hero__foto {
+          aspect-ratio: auto !important;
+          height: 100%;
+        }
+
+        .pf-marco {
+          border-radius: 0 !important;
+        }
+      }
+    }
+  }
+
+  // Collage: título gigante con palabras en contorno, formas que siguen al cursor.
+  .pf-h--cinetica {
+    padding-bottom: 0;
+
+    .pf-h__titulo {
+      font-size: calc(clamp(2.5em, 11.5cqw, 10em) * var(--escala-titulo-portada, 1));
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+
+      // Una palabra de cada tres va en contorno: le da ritmo sin sacrificar la lectura.
+      .pf-w:nth-child(3n + 2) > span {
+        color: transparent;
+        -webkit-text-stroke: 0.025em var(--portada-texto);
+      }
+
+      .pf-w:nth-child(3n) > span {
+        color: var(--portada-acento);
+      }
+    }
+
+    .pf-h__visual {
+      max-width: 22em;
+      justify-self: end;
+      rotate: 3deg;
+    }
+
+    > .pf-cinta {
+      padding: 0.9em 0;
+      background: var(--dorado);
+      color: var(--acento-tinta);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      rotate: -1.5deg;
+      margin-block: 1em 2.4em;
+
+      .pf-cinta__sep {
+        color: inherit;
+      }
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--cinetica {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 18em);
+      grid-template-areas:
+        "barra barra"
+        "texto visual"
+        "datos datos"
+        "cinta cinta";
+      align-items: end;
+    }
+  }
+
+  .pf-forma {
+    position: absolute;
+    display: block;
+    transform: translate3d(var(--pf-fx, 0), var(--pf-fy, 0), 0);
+    transition: transform 0.9s var(--ease-out-expo);
+
+    &--circulo {
+      top: 12%;
+      right: 8%;
+      width: clamp(5em, 18cqw, 14em);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--dorado);
+      opacity: 0.9;
+    }
+
+    &--cuadro {
+      bottom: 26%;
+      left: 52%;
+      width: clamp(3em, 8cqw, 6em);
+      aspect-ratio: 1;
+      border: 2px solid var(--portada-texto);
+      rotate: 18deg;
+      opacity: 0.35;
+    }
+
+    &--pildora {
+      top: 40%;
+      left: -2em;
+      width: clamp(6em, 20cqw, 15em);
+      height: clamp(2em, 5cqw, 3.6em);
+      border-radius: 999px;
+      background: var(--portada-acento-claro);
+      opacity: 0.4;
+    }
+  }
+
+  // Pulso: marquesina gigante con el nombre y, debajo, la propuesta de valor.
+  .pf-h--marquesina {
+    grid-template-areas: "barra" "cinta" "texto" "visual" "datos";
+
+    > .pf-cinta {
+      font-family: var(--fuente-display);
+      font-size: clamp(3.6em, 15cqw, 12em);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      padding-block: 0.08em;
+      border-block: 1px solid var(--portada-linea);
+    }
+
+    .pf-h__titulo {
+      font-size: calc(clamp(1.8em, 4.6cqw, 3.6em) * var(--escala-titulo-portada, 1));
+      line-height: 1.08;
+      max-width: 18em;
+    }
+
+    .pf-h__visual {
+      max-width: 16em;
+
+      .pf-hero__foto[data-forma="auto"] {
+        aspect-ratio: 1;
+
+        .pf-marco {
+          border-radius: 50%;
+        }
+      }
+
+      .pf-hero__arte {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        min-height: 0;
+      }
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--marquesina {
+      grid-template-columns: minmax(0, 1fr) 14em;
+      grid-template-areas:
+        "barra barra"
+        "cinta cinta"
+        "texto visual"
+        "datos datos";
+      align-items: center;
+    }
+  }
+
+  // Consultora: limpia, título a la izquierda, foto en tarjeta, números a la vista.
+  .pf-h--perfil {
+    .pf-h__titulo {
+      font-size: calc(clamp(2.1em, 6.4cqw, 5.2em) * var(--escala-titulo-portada, 1));
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+    }
+
+    .pf-h__visual .pf-marco,
+    .pf-h__visual .pf-hero__arte {
+      border-radius: 1.2em;
+    }
+
+    .pf-h__datos {
+      border-top: 0;
+      padding: 1.4em 1.6em;
+      border-radius: 1em;
+      background: var(--portada-superficie);
+      border: 1px solid var(--portada-linea);
+
+      dd {
+        color: var(--portada-acento);
+      }
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--perfil {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas:
+        "barra barra"
+        "texto visual"
+        "datos datos";
+      align-items: center;
+      column-gap: 4em;
+    }
+  }
+
+  // Especialista: la foto (retrato) primero y las credenciales al lado.
+  .pf-h--credencial {
+    .pf-h__firma {
+      order: -1;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2em;
+      margin: 0 0 1.4em;
+
+      .pf-h__nombre {
+        font-family: var(--fuente-display);
+        font-size: 1.9em;
+        font-weight: 400;
+      }
+
+      .pf-h__rol {
+        font-size: 1.05em;
+      }
+    }
+
+    .pf-h__texto {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pf-h__titulo {
+      font-size: calc(clamp(1.9em, 5cqw, 4em) * var(--escala-titulo-portada, 1));
+      font-weight: 400;
+      line-height: 1.08;
+    }
+
+    .pf-h__visual {
+      max-width: 24em;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--credencial {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        "barra barra"
+        "visual texto"
+        "datos datos";
+      align-items: center;
+      column-gap: 4em;
+    }
+  }
+
+  // Terminal: grilla técnica, una línea de comando que se escribe sola y la foto en una ventana.
+  .pf-h--terminal,
+  .pf-h--plano {
+    .pf-h__fondo--grilla,
+    .pf-h__fondo--plano {
+      background-image:
+        linear-gradient(var(--portada-linea) 1px, transparent 1px),
+        linear-gradient(90deg, var(--portada-linea) 1px, transparent 1px);
+      background-size: 2.6em 2.6em;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+      opacity: 0.55;
+    }
+
+    // Luz que sigue al cursor (movimiento.js pone --pf-mx y --pf-my).
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(28em circle at var(--pf-mx, 70%) var(--pf-my, 20%), color-mix(in srgb, var(--dorado) 18%, transparent), transparent 70%);
+      pointer-events: none;
+    }
+  }
+
+  .pf-h--terminal {
+    .pf-h__meta {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      font-size: 0.88em;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--portada-texto);
+    }
+
+    .pf-h__ruta {
+      color: var(--portada-acento);
+    }
+
+    .pf-h__titulo {
+      font-size: calc(clamp(2.1em, 7cqw, 5.8em) * var(--escala-titulo-portada, 1));
+      font-weight: 600;
+      letter-spacing: -0.035em;
+    }
+
+    .pf-h__sub::before {
+      content: "// ";
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      color: var(--portada-acento);
+    }
+
+    .pf-h__visual {
+      max-width: 30em;
+      padding: 2.1em 0.5em 0.5em;
+      border: 1px solid var(--portada-linea);
+      border-radius: 0.8em;
+      background: var(--portada-superficie);
+
+      // Los tres puntos de una ventana.
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0.75em;
+        left: 0.9em;
+        width: 0.6em;
+        height: 0.6em;
+        border-radius: 50%;
+        background: #FF5F57;
+        box-shadow: 1em 0 0 #FEBC2E, 2em 0 0 #28C840;
+      }
+
+      .pf-marco,
+      .pf-hero__arte {
+        border-radius: 0.4em;
+      }
+    }
+
+    .pf-h__datos {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+
+      dd {
+        font-family: inherit;
+        font-size: clamp(1.4em, 3.4cqw, 2.1em);
+        color: var(--portada-acento);
+      }
+    }
+  }
+
+  // La línea de comando se escribe sola y deja el cursor titilando.
+  .pf-h__prompt {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+
+    &::after {
+      content: "";
+      display: inline-block;
+      width: 0.55em;
+      height: 1.1em;
+      margin-left: 0.2em;
+      vertical-align: -0.2em;
+      background: var(--portada-acento);
+    }
+  }
+
+  &.pf-mov .pf-h__prompt {
+    animation: pf-escribir 1.2s steps(var(--n, 20)) 0.2s both;
+
+    &::after {
+      animation: pf-titilar 1s steps(1) infinite;
+    }
+  }
+
+  @keyframes pf-escribir {
+    from { width: 0; }
+    to { width: calc(var(--n, 20) * 1ch + 1em); }
+  }
+
+  @keyframes pf-titilar {
+    50% { opacity: 0; }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--terminal {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas:
+        "barra barra"
+        "meta meta"
+        "texto visual"
+        "datos datos";
+      align-items: center;
+      column-gap: 3.5em;
+    }
+  }
+
+  // Blueprint: plano con cruces en las esquinas y una ficha técnica.
+  .pf-h--plano {
+    .pf-h__meta {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      letter-spacing: 0.08em;
+    }
+
+    .pf-h__titulo {
+      font-weight: 600;
+      letter-spacing: -0.035em;
+    }
+
+    .pf-h__visual {
+      max-width: 30em;
+      outline: 1px dashed var(--portada-linea);
+      outline-offset: 0.6em;
+    }
+
+    .pf-h__datos {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      border: 1px solid var(--portada-linea);
+      border-top-width: 1px;
+      padding: 0;
+      gap: 0;
+
+      div {
+        padding: 1.1em 1.2em;
+        border-right: 1px solid var(--portada-linea);
+      }
+
+      dd {
+        font-family: var(--fuente-display);
+        color: var(--portada-acento);
+      }
+
+      dt {
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+    }
+  }
+
+  .pf-cruz {
+    position: absolute;
+    width: 1.4em;
+    height: 1.4em;
+    opacity: 0.7;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      background: var(--portada-acento);
+    }
+
+    &::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+    &::after { top: 50%; left: 0; right: 0; height: 1px; }
+
+    &--1 { top: 1.2em; left: 1.2em; }
+    &--2 { top: 1.2em; right: 1.2em; }
+    &--3 { bottom: 1.2em; left: 1.2em; }
+    &--4 { bottom: 1.2em; right: 1.2em; }
+  }
+
+  @container (min-width: 760px) {
+    .pf-h--plano {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas:
+        "barra barra"
+        "meta meta"
+        "texto visual"
+        "datos datos";
+      align-items: center;
+      column-gap: 3.5em;
+    }
+  }
+
+  /* ---------- Proyectos: base ---------- */
+
+  .pf-obras {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(3.2em * var(--esp));
+  }
+
+  .pf-obra {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4em;
+    min-width: 0;
+
+    &__media {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      transform: translate3d(0, var(--pf-py, 0), 0);
+
+      img {
+        transition: transform 1.2s var(--ease-out-expo);
+      }
+    }
+
+    &__afiche {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      aspect-ratio: 16 / 10;
+      padding: 1.2em 1.4em;
+      background: var(--dorado);
+      color: var(--acento-tinta);
+    }
+
+    &__afiche-num {
+      font-family: var(--fuente-display);
+      font-size: clamp(4em, 16cqw, 10em);
+      line-height: 0.85;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+    }
+
+    &__afiche-pie {
+      font-size: 0.82em;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    &__info {
+      min-width: 0;
+    }
+
+    &__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5em 1em;
+      margin: 0 0 0.8em;
+      font-size: 0.8em;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--d-suave);
+    }
+
+    &__num {
+      color: var(--d-acento);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__titulo {
+      margin: 0;
+      font-family: var(--fuente-display);
+      font-size: calc(clamp(1.6em, 3.6cqw, 2.7em) * var(--escala-titulos, 1));
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      overflow-wrap: normal;
+      text-wrap: balance;
+    }
+
+    &__sub {
+      margin: 0.5em 0 0;
+      color: var(--d-suave);
+    }
+
+    &__dato {
+      display: inline-block;
+      margin: 1em 0 0;
+      font-weight: 700;
+      color: var(--d-acento);
+    }
+
+    &__desc {
+      max-width: 36em;
+      margin: 0.9em 0 0;
+      line-height: 1.65;
+      color: var(--d-suave);
+    }
+
+    &__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4em;
+      margin: 1.1em 0 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        padding: 0.3em 0.75em;
+        border: 1px solid var(--d-linea);
+        border-radius: 999px;
+        font-size: 0.8em;
+        color: var(--d-suave);
+      }
+    }
+
+    &__link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      min-height: 44px;
+      margin-top: 1em;
+      font-weight: 600;
+      color: var(--d-texto);
+      text-decoration: none;
+      border-bottom: 1px solid currentColor;
+
+      svg {
+        width: 0.9em;
+        height: 0.9em;
+      }
+
+      &:hover {
+        color: var(--d-acento);
+      }
+    }
+  }
+
+  // Al pasar el cursor sobre la foto, un acercamiento lento (solo con mouse).
+  @media (hover: hover) and (pointer: fine) {
+    .pf-obra__media:hover img {
+      transform: scale(1.04);
+    }
+  }
+
+  /* ---------- Proyectos: composiciones ---------- */
+
+  // Alternados (Revista): foto grande y ficha, cambiando de lado.
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="alternados"] {
+      gap: calc(6em * var(--esp));
+
+      .pf-obra {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        align-items: center;
+        gap: 3.5em;
+
+        &:nth-child(even) {
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+
+          .pf-obra__media {
+            order: 2;
+          }
+        }
+      }
+
+      .pf-obra__num {
+        display: block;
+        font-family: var(--fuente-display);
+        font-size: 3.4em;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+    }
+  }
+
+  // Índice (Monografía): filas que se despliegan; la foto sigue al cursor en computadora.
+  .pf-obras[data-layout="indice"] {
+    gap: 0;
+    border-top: 1px solid var(--d-linea);
+
+    .pf-obra {
+      display: block;
+      border-bottom: 1px solid var(--d-linea);
+    }
+
+    .pf-obra__fila {
+      display: grid;
+      grid-template-columns: 2.6em minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.4em 1em;
+      padding: 1.3em 0;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      .pf-obra__titulo {
+        font-size: calc(clamp(1.35em, 3.6cqw, 2.8em) * var(--escala-titulos, 1));
+        transition: transform 0.5s var(--ease-out-expo), color 0.3s;
+      }
+
+      .pf-obra__cat {
+        grid-column: 2;
+        grid-row: 2;
+        font-size: 0.8em;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--d-suave);
+      }
+
+      .pf-obra__abrir {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        width: 1.2em;
+        height: 1.2em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.4;
+        transition: transform 0.4s var(--ease-out-expo);
+      }
+
+      &:hover .pf-obra__titulo {
+        color: var(--d-acento);
+      }
+    }
+
+    .pf-obra[open] .pf-obra__abrir {
+      transform: rotate(45deg);
+    }
+
+    .pf-obra__cuerpo {
+      display: grid;
+      gap: 1.4em;
+      padding: 0 0 2.4em 3.6em;
+    }
+
+    .pf-obra__sub {
+      margin: 0;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="indice"] {
+      .pf-obra__fila {
+        grid-template-columns: 4em minmax(0, 1fr) minmax(0, 14em) 2em;
+
+        .pf-obra__cat {
+          grid-column: 3;
+          grid-row: 1;
+          text-align: right;
+        }
+
+        .pf-obra__abrir {
+          grid-column: 4;
+          grid-row: 1;
+          justify-self: end;
+        }
+
+        &:hover .pf-obra__titulo {
+          transform: translateX(0.4em);
+        }
+      }
+
+      .pf-obra__cuerpo {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        align-items: start;
+        padding-left: 5em;
+
+        .pf-obra__sub {
+          grid-column: 1 / -1;
+        }
+      }
+    }
+  }
+
+  &.pf-mov .pf-obras[data-layout="indice"] .pf-obra[open] .pf-obra__cuerpo {
+    animation: pf-aparecer 0.6s var(--ease-out-expo) both;
+  }
+
+  // La foto que sigue al cursor sobre el índice.
+  .pf-cursor-vista {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: clamp(12em, 24cqw, 20em);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.85;
+    transition: opacity 0.35s, scale 0.5s var(--ease-out-expo);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &--activa {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  // Galería (Atelier): una columna, fotos grandes y la ficha en dos columnas debajo.
+  .pf-obras[data-layout="galeria"] {
+    gap: calc(5em * var(--esp));
+
+    .pf-obra__meta {
+      justify-content: center;
+      letter-spacing: 0.3em;
+    }
+
+    .pf-obra__info {
+      text-align: center;
+    }
+
+    .pf-obra__titulo {
+      font-weight: 400;
+    }
+
+    .pf-obra__desc {
+      margin-inline: auto;
+    }
+
+    .pf-obra__tags {
+      justify-content: center;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="galeria"] .pf-obra__info {
+      max-width: 40em;
+      margin-inline: auto;
+    }
+  }
+
+  // Escalonados (Maison): dos columnas, la segunda desplazada hacia abajo.
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="escalonados"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 4em;
+      row-gap: 5em;
+
+      .pf-obra:nth-child(even) {
+        margin-top: 9em;
+      }
+
+      // Un solo proyecto: ocupa todo el ancho.
+      &[data-cantidad="1"] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  .pf-obras[data-layout="escalonados"] .pf-obra__titulo {
+    font-weight: 400;
+  }
+
+  // Apilados (Collage): las tarjetas se quedan pegadas arriba y la siguiente pasa por encima.
+  .pf-obras[data-layout="apilados"] {
+    gap: 2em;
+
+    .pf-obra {
+      position: sticky;
+      top: calc(3.6em + min(var(--i, 0), 6) * 0.9em);
+      padding: 1.4em;
+      border: 1px solid var(--d-linea);
+      background: var(--d-panel);
+      box-shadow: 0 -1em 3em rgba(0, 0, 0, 0.12);
+    }
+
+    .pf-obra__titulo {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="apilados"] .pf-obra {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      align-items: center;
+      gap: 2.6em;
+      padding: 2em;
+      min-height: 26em;
+    }
+  }
+
+  // Mosaico (Pulso): grilla de dos; en computadora la ficha aparece sobre la foto al pasar
+  // el cursor (en táctil va siempre debajo, visible).
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="mosaico"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.6em;
+
+      .pf-obra:nth-child(4n + 1),
+      .pf-obra:nth-child(4n + 4) {
+        grid-column: span 1;
+      }
+
+      &[data-cantidad="1"] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  .pf-obras[data-layout="mosaico"],
+  .pf-obras[data-layout="bento"] {
+    .pf-obra {
+      transform: perspective(900px) rotateX(var(--pf-rx, 0deg)) rotateY(var(--pf-ry, 0deg));
+      transition: transform 0.5s var(--ease-out-expo);
+    }
+  }
+
+  .pf-obras[data-layout="mosaico"] {
+    .pf-obra__titulo {
+      font-weight: 700;
+    }
+  }
+
+  // Resultados (Consultora): el dato del resultado manda; tarjeta limpia.
+  .pf-obras[data-layout="resultados"] {
+    gap: 1.6em;
+
+    .pf-obra {
+      padding: 1.4em;
+      border: 1px solid var(--d-linea);
+      border-radius: 1.1em;
+      background: var(--d-panel);
+    }
+
+    .pf-obra__media,
+    .pf-obra__afiche {
+      border-radius: 0.7em;
+    }
+
+    .pf-obra__dato {
+      order: -1;
+      display: block;
+      margin: 0 0 0.6em;
+      font-family: var(--fuente-display);
+      font-size: clamp(1.5em, 3.4cqw, 2.4em);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .pf-obra__info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pf-obra__titulo {
+      font-size: calc(1.5em * var(--escala-titulos, 1));
+      font-weight: 600;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="resultados"] .pf-obra {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: center;
+      gap: 2.4em;
+      padding: 1.8em;
+    }
+  }
+
+  // Grilla (Especialista): tres columnas parejas, foto arriba y ficha abajo.
+  @container (min-width: 620px) {
+    .pf-obras[data-layout="grilla"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.6em 1.8em;
+    }
+  }
+
+  @container (min-width: 980px) {
+    .pf-obras[data-layout="grilla"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .pf-obras[data-layout="grilla"] {
+    .pf-obra {
+      align-content: start;
+      gap: 1.1em;
+    }
+
+    .pf-obra__titulo {
+      font-size: calc(1.45em * var(--escala-titulos, 1));
+      font-weight: 400;
+    }
+
+    .pf-obra__afiche {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  // Expedientes (Terminal): cada proyecto como un caso técnico, en filas.
+  .pf-obras[data-layout="expedientes"] {
+    gap: 0;
+    border-top: 1px solid var(--d-linea);
+
+    .pf-obra {
+      padding: 2em 0;
+      border-bottom: 1px solid var(--d-linea);
+    }
+
+    .pf-obra__meta {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      letter-spacing: 0;
+      text-transform: none;
+
+      .pf-obra__num::before {
+        content: "#";
+      }
+    }
+
+    .pf-obra__titulo {
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .pf-obra__tags {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+
+      &::before {
+        content: "stack:";
+        align-self: center;
+        margin-right: 0.3em;
+        font-size: 0.8em;
+        color: var(--d-acento);
+      }
+
+      li {
+        border-radius: 0.3em;
+      }
+    }
+
+    .pf-obra__media,
+    .pf-obra__afiche {
+      border: 1px solid var(--d-linea);
+      border-radius: 0.6em;
+    }
+
+    .pf-obra__afiche {
+      background: var(--d-panel);
+      color: var(--d-acento);
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="expedientes"] .pf-obra {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: 3em;
+
+      .pf-obra__media {
+        order: 2;
+      }
+    }
+  }
+
+  // Bento (Blueprint): el primero grande; los demás en módulos; luz que sigue al cursor.
+  .pf-obras[data-layout="bento"] {
+    gap: 1em;
+
+    .pf-obra {
+      padding: 1.2em;
+      border: 1px solid var(--d-linea);
+      border-radius: 1em;
+      background: radial-gradient(20em circle at var(--pf-mx, 50%) var(--pf-my, 0%), color-mix(in srgb, var(--dorado) 10%, transparent), transparent 70%), var(--d-panel);
+      align-content: start;
+    }
+
+    .pf-obra__media,
+    .pf-obra__afiche {
+      border-radius: 0.6em;
+    }
+
+    .pf-obra__titulo {
+      font-size: calc(1.4em * var(--escala-titulos, 1));
+      font-weight: 600;
+    }
+
+    .pf-obra__meta {
+      font-family: var(--fuente-mono, ui-monospace, monospace);
+      letter-spacing: 0.04em;
+    }
+  }
+
+  @container (min-width: 760px) {
+    .pf-obras[data-layout="bento"] {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+
+      .pf-obra {
+        grid-column: span 3;
+      }
+
+      .pf-obra:first-child {
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        align-items: center;
+        gap: 2.4em;
+
+        .pf-obra__titulo {
+          font-size: calc(clamp(1.8em, 3.6cqw, 2.6em) * var(--escala-titulos, 1));
+        }
+      }
+
+      // Tres o más: de a tres por fila, salvo el primero.
+      &:not([data-cantidad="2"]):not([data-cantidad="3"]) .pf-obra:not(:first-child) {
+        grid-column: span 2;
+      }
+    }
+  }
+
+}
+
+/* ---------- Pieles por dirección ---------- */
+
+// Cabeceras de sección: cada dirección habla a su manera.
+.pfx .pf-sec__titulo {
+  letter-spacing: -0.015em;
+}
+
+.pfx[data-direccion="editorial"] {
+  .pf-sec__cab {
+    padding-top: 1em;
+    border-top: 1px solid var(--d-texto);
+  }
+
+  .pf-sec__titulo {
+    font-size: calc(clamp(2em, 6.4cqw, 4.8em) * var(--escala-titulos, 1));
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .testimonio-card__texto,
+  .testimonio-card blockquote {
+    font-family: var(--fuente-display);
+    font-size: 1.35em;
+    line-height: 1.35;
+  }
+}
+
+.pfx[data-direccion="lujo"] {
+  .pf-sec__cab {
+    text-align: center;
+    justify-items: center;
+  }
+
+  .pf-sec__num {
+    letter-spacing: 0.3em;
+  }
+
+  .pf-sec__titulo {
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .boton {
+    border-radius: 0;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 0.82em;
+  }
+
+  .pf-herramientas li {
+    border-radius: 0;
+    letter-spacing: 0.08em;
+  }
+}
+
+.pfx[data-direccion="experimental"] {
+  .pf-sec__titulo {
+    font-size: calc(clamp(2.2em, 8cqw, 6em) * var(--escala-titulos, 1));
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+
+  .pf-sec__num {
+    color: var(--d-acento);
+  }
+
+  .boton {
+    border-radius: 999px;
+  }
+}
+
+.pfx[data-direccion="profesional"] {
+  .pf-sec__titulo {
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .boton {
+    border-radius: 0.7em;
+  }
+}
+
+.pfx[data-direccion="tech"] {
+  .pf-sec__num {
+    font-family: var(--fuente-mono, ui-monospace, monospace);
+
+    &::before {
+      content: "// ";
+    }
+  }
+
+  .pf-sec__titulo {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  .pf-herramientas li,
+  .pf-numeros dt,
+  .pf-trayecto__periodo {
+    font-family: var(--fuente-mono, ui-monospace, monospace);
+  }
+
+  .pf-herramientas li {
+    border-radius: 0.3em;
+  }
+
+  .boton {
+    border-radius: 0.5em;
+  }
+}
+
+// La tipografía mono de los detalles (Terminal y Blueprint).
+.pfx[data-experiencia="terminal"],
+.pfx[data-experiencia="sistema"] {
+  --fuente-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+// Contacto: cierre en grande, en cada experiencia.
+.pfx .pf-contacto__titulo {
+  font-size: calc(clamp(2.2em, 7.6cqw, 6em) * var(--escala-titulos, 1));
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pfx[data-direccion="experimental"] .pf-contacto__titulo {
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+}
+
+.pfx[data-direccion="lujo"] .pf-contacto__titulo {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+// Botones magnéticos: se corren unos píxeles hacia el cursor (movimiento.js).
+.pfx [data-magnetico] {
+  translate: var(--pf-bx, 0) var(--pf-by, 0);
+  transition: translate 0.4s var(--ease-out-expo), background 0.25s, color 0.25s;
+}
+
+/* ---------- Movimiento ---------- */
+
+@keyframes pf-subir {
+  from { transform: translate3d(0, 108%, 0); }
+  to { transform: none; }
+}
+
+@keyframes pf-aparecer {
+  from { opacity: 0; transform: translate3d(0, 1.4em, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pf-cortina {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+// Portada: palabras del título de a una, el resto en cascada y la foto con una cortina.
+.pf-mov {
+  .pf-h__titulo .pf-w > span {
+    animation: pf-subir 1.1s var(--ease-out-expo) both;
+    animation-delay: calc(0.12s + var(--i, 0) * 0.07s);
+  }
+
+  .pf-h__barra,
+  .pf-h__meta,
+  .pf-h__texto > :not(.pf-h__titulo),
+  .pf-h__datos,
+  .pf-h > .pf-cinta {
+    animation: pf-aparecer 0.9s var(--ease-out-expo) both;
+  }
+
+  .pf-h__barra { animation-delay: 0s; }
+  .pf-h__meta { animation-delay: 0.1s; }
+  .pf-h__texto > :not(.pf-h__titulo) { animation-delay: 0.55s; }
+  .pf-h__datos { animation-delay: 0.75s; }
+  .pf-h > .pf-cinta { animation-delay: 0.6s; }
+
+  .pf-h__visual > * {
+    animation: pf-cortina 1.4s 0.25s var(--ease-out-expo) both;
+  }
+
+  // Lo que aparece al bajar (movimiento.js marca data-revelar y suma .pf-visto).
+  [data-revelar] {
+    opacity: 0;
+    transform: translate3d(0, 2.2em, 0);
+    transition: opacity 0.9s var(--ease-out-expo), transform 1s var(--ease-out-expo);
+
+    &.pf-visto {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  // Fotos de los proyectos: se descubren con una máscara que sube.
+  [data-revelar="mascara"] {
+    opacity: 1;
+    transform: translate3d(0, var(--pf-py, 0), 0);
+    clip-path: inset(100% 0 0 0);
+    transition: clip-path 1.3s var(--ease-out-expo);
+
+    &.pf-visto {
+      clip-path: inset(0 0 0 0);
+      transform: translate3d(0, var(--pf-py, 0), 0);
+    }
+  }
+
+  // En las tarjetas que se inclinan, la aparición no pisa la inclinación.
+  .pf-obra[data-inclinar].pf-visto {
+    transform: perspective(900px) rotateX(var(--pf-rx, 0deg)) rotateY(var(--pf-ry, 0deg));
+  }
+
+  // Las tarjetas apiladas son sticky: aparecen sin moverse.
+  .pf-obras[data-layout="apilados"] .pf-obra[data-revelar] {
+    transform: none;
+  }
+}
+
+// Lujo: todo más lento y más suave.
+.pf-mov[data-direccion="lujo"] {
+  [data-revelar] {
+    transform: translate3d(0, 1em, 0);
+    transition-duration: 1.6s;
+  }
+
+  .pf-h__titulo .pf-w > span {
+    animation-duration: 1.6s;
+    animation-delay: calc(0.2s + var(--i, 0) * 0.11s);
+  }
+}
+
+// Sutil: sin parallax ni efectos de cursor (movimiento.js no los prende) y desplazamientos
+// más cortos.
+.pf-mov--sutil [data-revelar] {
+  transform: translate3d(0, 0.8em, 0);
+}
+
+// Al imprimir, todo quieto y completo.
+@media print {
+  .pfx [data-revelar],
+  .pfx [data-revelar="mascara"] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .pf-progreso,
+  .pf-cursor-vista {
+    display: none;
+  }
+}
+
+// Las miniaturas de las plantillas se ven quietas.
+.doc--miniatura .pfx * {
+  animation: none !important;
+}
+
+/* ---------- Ajustes finos (probados en el navegador) ---------- */
+
+.pfx {
+  // Maison: el título vive en media columna.
+  .pf-h--mitades .pf-h__titulo {
+    font-size: calc(clamp(2.1em, 5.4cqw, 5.2em) * var(--escala-titulo-portada, 1));
+    line-height: 1.02;
+  }
+
+  // Portadas con la foto en una caja chica: el monograma no se corta.
+  .pf-h--cinetica,
+  .pf-h--marquesina,
+  .pf-h--terminal,
+  .pf-h--plano,
+  .pf-h--credencial,
+  .pf-h--perfil {
+    .pf-hero__monograma {
+      font-size: clamp(3.4em, 11cqw, 8em);
+    }
+  }
+
+  // En el círculo de Pulso no entra el rótulo «Portfolio · año».
+  .pf-h--marquesina .pf-hero__palabra {
+    display: none;
+  }
+
+}
+
+// Pulso en el celular: el círculo acompaña, no tapa.
+.pfx .pf-h--marquesina .pf-h__visual {
+  width: min(100%, 11em);
+}
+
+@container (min-width: 760px) {
+  .pfx .pf-h--marquesina .pf-h__visual {
+    width: 100%;
+  }
+}
+
+/* ---------- Celular: lo que es solo decorado no ocupa la pantalla ---------- */
+// Probado a 375 px en el link. En una pantalla angosta, lo que no es contenido del dueño
+// (relleno sin foto, formas que siguen al cursor, marcas de plano) empuja los proyectos
+// para abajo o tapa el texto: se saca. Desde 760 px vuelve todo.
+
+@container (max-width: 759.98px) {
+  .pfx {
+    // La grilla de la portada tiene filas para piezas que no siempre están (rótulo, foto,
+    // cinta) y cada fila vacía sumaba su separación: huecos de 60 px. En una columna, la
+    // separación la pone cada pieza que se ve. Monografía usa su fila vacía a propósito.
+    .pf-h:not(.pf-h--completa) {
+      row-gap: 0;
+
+      > :not(.pf-h__fondo, .pf-h__barra) {
+        margin-top: 2em;
+      }
+
+      // La cinta gigante (Pulso) tiene la letra enorme: su em es otro.
+      > .pf-cinta.pf-cinta--gigante {
+        margin-top: 0.5em;
+      }
+    }
+
+    // Sin foto de portada, el monograma es relleno: arriba van el título y el botón.
+    .pf-h--sin-foto .pf-h__visual {
+      display: none;
+    }
+
+    // Collage: las formas tapan el título (y en táctil no hay cursor que las mueva).
+    // Blueprint: las cruces de las esquinas chocan con la marca.
+    .pf-forma,
+    .pf-cruz {
+      display: none;
+    }
+
+    // Proyectos sin foto: el afiche repetía número y cliente en un bloque de color de
+    // media pantalla. En el celular va la ficha sola, con su número.
+    .pf-obra--sin-foto .pf-obra__media {
+      display: none;
+    }
+
+    // Consultora: los números entran de a dos dentro de su tarjeta.
+    .pf-h--perfil .pf-h__datos {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr));
+      padding: 1.1em 1.2em;
+    }
+
+    // Lujo: el número de sección espaciado se leía «0 2».
+    &[data-direccion="lujo"] .pf-sec__num {
+      letter-spacing: 0.08em;
+    }
+  }
+}
+
+@container (min-width: 760px) {
+  // Sin foto, el afiche ya muestra el número: la ficha no lo repite.
+  .pfx .pf-obra--sin-foto:not(.pf-obra--indice) .pf-obra__meta .pf-obra__num {
+    display: none;
+  }
+}
+
+// El pie va dentro de .pfx: toma los mismos márgenes que en la Clásica.
+.doc--web .pfx > .pie {
+  margin-left: max(clamp(1.4em / 0.85, 6cqw, 4em / 0.85), calc((100% - 50em / 0.85) / 2));
+  margin-right: max(clamp(1.4em / 0.85, 6cqw, 4em / 0.85), calc((100% - 50em / 0.85) / 2));
+  padding-bottom: calc(2.4em * var(--escala-espaciado, 1));
+}
+
+// Barra de abajo del portfolio (también en la Clásica): en el celular repetía el botón del
+// cierre, que queda justo arriba, y amontonaba el nombre en tres líneas.
+@container (max-width: 759.98px) {
+  .doc--portafolio .barra-cliente {
+    display: none;
+  }
+}
