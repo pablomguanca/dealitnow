@@ -710,8 +710,16 @@
 
       // Una palabra de cada tres va en contorno: le da ritmo sin sacrificar la lectura.
       .pf-w:nth-child(3n + 2) > span {
-        color: transparent;
-        -webkit-text-stroke: 0.025em var(--portada-texto);
+        // Contorno sin líneas adentro de la letra: las fuentes variables superponen trazos dentro
+        // de cada letra y el contorno los dibuja. Se rellena con el color del fondo pintado encima
+        // del trazo (paint-order), que tapa la mitad de adentro: queda solo el borde de afuera.
+        color: var(--portada-fondo);
+        -webkit-text-fill-color: var(--portada-fondo);
+        -webkit-text-stroke: 0.05em var(--portada-texto);
+        paint-order: stroke fill;
+        // Con el interletrado apretado del título, las letras se tocaban y el contorno las
+        // fundía: en contorno, cada letra con su aire.
+        letter-spacing: 0.07em;
       }
 
       .pf-w:nth-child(3n) > span {
@@ -2108,9 +2116,8 @@
       display: none;
     }
 
-    // Consultora: los números entran de a dos dentro de su tarjeta.
+    // Consultora: la tarjeta de los números, más ajustada (las columnas, abajo).
     .pf-h--perfil .pf-h__datos {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr));
       padding: 1.1em 1.2em;
     }
 
@@ -2140,5 +2147,46 @@
 @container (max-width: 759.98px) {
   .doc--portafolio .barra-cliente {
     display: none;
+  }
+}
+
+/* ---------- Celular: cabeceras de sección y números de la portada ---------- */
+// En todos los portfolios (también la Clásica).
+
+@container (max-width: 759.98px) {
+  // El número gigante y el título no entran juntos en una línea: el número va arriba y el
+  // título debajo, con todo el ancho.
+  .doc--portafolio .pf-sec__cab {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    row-gap: 0.45em;
+  }
+
+  .doc--portafolio .pf-sec__num {
+    font-size: calc(2.2em * var(--escala-titulos, 1));
+    line-height: 1;
+  }
+
+  // Números de la portada (proyectos, especialidades, métricas): de a dos, alineados. Uno
+  // que queda solo al final, y la ubicación (en palabras), ocupan su fila entera, separada
+  // por una línea: nada queda colgando en una columna.
+  .doc--portafolio .pf-h .pf-h__datos,
+  .doc--portafolio .pf-hero .pf-hero__datos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1em 1.4em;
+
+    > div:last-child:nth-child(odd),
+    > .pf-h__dato--texto,
+    > .pf-hero__dato--texto {
+      grid-column: 1 / -1;
+    }
+
+    > .pf-h__dato--texto,
+    > .pf-hero__dato--texto {
+      padding-top: 1em;
+      border-top: 1px solid var(--portada-linea);
+    }
+
   }
 }

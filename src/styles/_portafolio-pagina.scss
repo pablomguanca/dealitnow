@@ -426,8 +426,13 @@
     line-height: 0.8;
     letter-spacing: -0.01em;
     white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--portada-acento);
+    // Contorno sin líneas adentro de la letra: las fuentes variables superponen trazos dentro
+    // de cada letra y el contorno los dibuja. Se rellena con el color del fondo pintado encima
+    // del trazo (paint-order), que tapa la mitad de adentro: queda solo el borde de afuera.
+    color: var(--portada-fondo);
+    -webkit-text-fill-color: var(--portada-fondo);
+    -webkit-text-stroke: 2px var(--portada-acento);
+    paint-order: stroke fill;
     opacity: 0.6;
   }
 }
@@ -776,8 +781,11 @@
     font-weight: 500;
     line-height: 0.85;
     white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--d-acento);
+    // Contorno sin líneas adentro (ver .pf-hero__palabra): el relleno es el panel del afiche.
+    color: var(--d-panel);
+    -webkit-text-fill-color: var(--d-panel);
+    -webkit-text-stroke: 3px var(--d-acento);
+    paint-order: stroke fill;
   }
 
   &__afiche-pie {

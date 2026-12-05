@@ -1196,3 +1196,29 @@ body.modo-cliente {
     display: none !important;
   }
 }
+
+/* ---------- Sin palabras solas en la última línea ---------- */
+// Títulos con las líneas parejas (balance) y textos que no terminan en una palabra sola
+// (pretty, la «viuda»). Propuestas, presupuestos y portfolios; donde el navegador no lo
+// sabe hacer, queda como antes.
+.doc {
+  h1,
+  h2,
+  h3,
+  h4,
+  blockquote,
+  [class*="__titulo"],
+  [class*="__dato"]:not(dl),
+  [class*="__etiqueta"] {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd,
+  figcaption,
+  [class*="__desc"],
+  [class*="__texto"] {
+    text-wrap: pretty;
+  }
+}

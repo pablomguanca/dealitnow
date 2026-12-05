@@ -43,8 +43,12 @@
     font-weight: 700;
     line-height: 0.85;
     letter-spacing: -0.02em;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--portada-svg-color, var(--portada-acento, var(--dorado)));
+    // Contorno sin líneas adentro de la letra (fuentes variables): relleno del color de la
+    // portada pintado encima del trazo, que tapa la mitad de adentro.
+    color: var(--portada-fondo, var(--negro));
+    -webkit-text-fill-color: var(--portada-fondo, var(--negro));
+    -webkit-text-stroke: 3px var(--portada-svg-color, var(--portada-acento, var(--dorado)));
+    paint-order: stroke fill;
     opacity: calc(0.14 * var(--svg-opacidad, 1));
     pointer-events: none;
     user-select: none;

@@ -63,8 +63,9 @@ export const heroExperienciaHTML = (x, d) => {
         ${botonCta}
         ${verProyectos}
       </div>` : '';
+  // Un dato sin cifras (la ubicación) se marca: en el celular va en su propia fila.
   const listaDatos = datos.length
-    ? `<dl class="pf-h__datos">${datos.map(([v, t, k]) => `<div${ed(k)}><dt>${esc(t)}</dt><dd data-contar>${esc(v)}</dd></div>`).join('')}</dl>`
+    ? `<dl class="pf-h__datos">${datos.map(([v, t, k]) => `<div${/\d/.test(v) ? '' : ' class="pf-h__dato--texto"'}${ed(k)}><dt>${esc(t)}</dt><dd data-contar>${esc(v)}</dd></div>`).join('')}</dl>`
     : '';
   const visualH = `<div class="pf-h__visual" data-parallax="${hero === 'completa' ? '0.25' : '0.08'}">${visual}</div>`;
 
