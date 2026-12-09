@@ -1637,151 +1637,344 @@ a { color: inherit; }
   small { color: var(--ld-suave-noche); }
 }
 
-/* El teléfono con la app: el selector de portfolios de la propuesta (como en el editor).
-   Se elige «Identidad de marca», se toca el botón y aparece el aviso. Ciclo de 9 s. */
-.ld-pf-app {
-  container-type: inline-size;
-  background: var(--ld-dia);
-  color: var(--ld-tinta);
+/* La página del portfolio dentro del celular, como la ve el cliente. Se recorre sola
+   (ld-pfv-recorre: la pantalla es un contenedor de tamaño, así que «hasta el final» es
+   -100% + 100cqh, sin medir nada) y en cada vuelta inicio.js cambia la dirección de arte
+   (data-exp) detrás de un barrido de color. Cada dirección es un juego de variables más
+   algunos retoques de composición, como las experiencias de la app. */
+.ld-tel--pf {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12), 0 40px 70px -26px rgba(60, 40, 10, 0.6), 0 0 90px -30px rgba(201, 162, 74, 0.7);
 }
-.ld-pf-app__contenido {
-  display: grid;
-  gap: 0.6em;
-  padding: 3.4em 1em 1em;
-  font-size: 4.2cqi;
+.ld-pfv {
+  --p-fondo: #f6f1e7;
+  --p-tinta: #17140f;
+  --p-suave: #6b6255;
+  --p-acento: #c2410c;
+  --p-sobre-acento: #fff;
+  --p-linea: rgba(23, 20, 15, 0.14);
+  --p-titulo: Georgia, 'Times New Roman', serif;
+  --p-cuerpo: var(--ld-texto);
+  --p-radio: 0.35em;
+  container-type: size;
+  background: var(--p-fondo);
+  color: var(--p-tinta);
+  font-family: var(--p-cuerpo);
+  &[data-exp='maison'] {
+    --p-fondo: #1b1512;
+    --p-tinta: #f3e7d3;
+    --p-suave: #b5a58c;
+    --p-acento: #c9a24a;
+    --p-sobre-acento: #1b1512;
+    --p-linea: rgba(243, 231, 211, 0.16);
+    --p-titulo: Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif;
+    --p-radio: 0;
+  }
+  &[data-exp='terminal'] {
+    --p-fondo: #0a0f0c;
+    --p-tinta: #d8ffe9;
+    --p-suave: #7d9a8a;
+    --p-acento: #39ff9c;
+    --p-sobre-acento: #04130e;
+    --p-linea: rgba(57, 255, 156, 0.22);
+    --p-titulo: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --p-cuerpo: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --p-radio: 0;
+  }
 }
-.ld-pf-app__volver { color: var(--ld-tinta-suave); font-size: 0.78em; }
-.ld-pf-app__h { font: 400 1.6em/1 var(--ld-display); letter-spacing: 0.02em; }
-.ld-pf-app__ayuda { margin-top: -0.3em; color: var(--ld-tinta-suave); font-size: 0.78em; }
-.ld-pf-app__pf {
+.ld-pfv__pagina {
   position: relative;
+  flex: none;
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  gap: 1.7em;
+  padding: 3em 1.1em 1.6em;
+  font-size: 4.1cqi;
+  line-height: 1.35;
+  animation: ld-pfv-recorre 15s ease-in-out infinite paused;
+  will-change: transform;
+  .ld-pf__visual.en-pantalla & { animation-play-state: running; }
+}
+
+/* Barra de arriba */
+.ld-pfv__nav {
+  display: flex;
   align-items: center;
-  gap: 0.6em;
-  padding: 0.65em;
-  border: 1.5px solid var(--ld-borde-dia);
-  border-radius: 0.8em;
-  background: #fff;
-  &::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: 1.2em;
+  justify-content: space-between;
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid var(--p-linea);
+  font-size: 0.72em;
+  b { display: flex; align-items: center; gap: 0.5em; font-weight: 700; }
+  i {
+    display: grid;
+    place-items: center;
     width: 2em;
     height: 2em;
-    margin-top: -1em;
     border-radius: 50%;
-    background: rgba(26, 32, 44, 0.16);
-    box-shadow: 0 0 0 2px rgba(26, 32, 44, 0.35);
-    opacity: 0;
+    background: var(--p-tinta);
+    color: var(--p-fondo);
+    font-size: 0.75em;
+    font-style: normal;
+    letter-spacing: 0.04em;
   }
-  &--uno { animation: ld-pf-uno 9s ease-in-out infinite; }
-  &--dos { animation: ld-pf-dos 9s ease-in-out infinite; &::after { animation: ld-pf-toque 9s ease-out infinite; } }
+  span { padding: 0.35em 0.85em; border: 1px solid var(--p-linea); border-radius: 999px; }
+  [data-exp='terminal'] & i { border-radius: 0; background: var(--p-acento); color: var(--p-sobre-acento); }
 }
-.ld-pf-app__radio {
-  width: 1.1em;
-  height: 1.1em;
-  border: 1.5px solid #b9c2cf;
-  border-radius: 50%;
-  .ld-pf-app__pf--uno & { animation: ld-pf-radio-uno 9s ease-in-out infinite; }
-  .ld-pf-app__pf--dos & { animation: ld-pf-radio-dos 9s ease-in-out infinite; }
+
+/* Portada */
+.ld-pfv__kicker { color: var(--p-acento); font-size: 0.64em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.ld-pfv__titulo {
+  margin: 0.3em 0 0.4em;
+  font: 400 2.7em/0.98 var(--p-titulo);
+  letter-spacing: -0.02em;
+  em { color: var(--p-acento); font-style: italic; }
 }
-.ld-pf-app__miniaturas {
-  display: grid;
-  grid-template-columns: repeat(3, 1.45em);
-  gap: 0.2em;
-  i { display: block; height: 1.9em; border-radius: 0.3em; background: linear-gradient(160deg, var(--t), color-mix(in srgb, var(--t) 55%, #000)); }
+.ld-pfv__bajada { color: var(--p-suave); font-size: 0.78em; }
+.ld-pfv__portada { margin-top: 1.1em; }
+[data-exp='maison'] {
+  .ld-pfv__hero { text-align: center; }
+  .ld-pfv__kicker { color: var(--p-suave); letter-spacing: 0.32em; }
+  .ld-pfv__titulo { font-size: 2.15em; line-height: 1.05; letter-spacing: 0.08em; text-transform: uppercase; em { display: block; text-transform: none; letter-spacing: 0; font-size: 1.15em; } }
+  .ld-pfv__portada { border-radius: 50% 50% 0 0 / 40% 40% 0 0; aspect-ratio: 4 / 4.4; }
 }
-.ld-pf-app__datos {
-  display: grid;
-  min-width: 0;
-  b { overflow: hidden; font-size: 0.82em; text-overflow: ellipsis; white-space: nowrap; }
-  small { color: var(--ld-tinta-suave); font-size: 0.7em; }
+[data-exp='terminal'] {
+  .ld-pfv__kicker::before { content: '// '; }
+  .ld-pfv__titulo {
+    font-size: 1.95em;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+    &::before { content: '> '; color: var(--p-acento); }
+    &::after { content: '▍'; color: var(--p-acento); animation: ld-pfv-cursor 1s steps(1) infinite; }
+    em { padding: 0 0.15em; background: var(--p-acento); color: var(--p-sobre-acento); font-style: normal; }
+  }
 }
-.ld-pf-app__boton {
+
+/* Las «fotos» de los proyectos: composiciones con CSS, con sus propios colores */
+.ld-pfv__arte {
   position: relative;
-  display: block;
-  margin-top: 0.3em;
-  padding: 0.85em;
-  border-radius: 999px;
-  background: var(--ld-verde);
-  color: #04130e;
-  font-weight: 700;
-  text-align: center;
-  animation: ld-pf-boton 9s ease-in-out infinite;
-  &::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 2em;
-    height: 2em;
-    margin: -1em 0 0 -1em;
-    border-radius: 50%;
-    background: rgba(26, 32, 44, 0.18);
-    box-shadow: 0 0 0 2px rgba(26, 32, 44, 0.35);
-    opacity: 0;
-    animation: ld-pf-toque-boton 9s ease-out infinite;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--p-radio);
+  i, span { position: absolute; display: block; }
+  &::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+  &--cafe {
+    background: radial-gradient(circle at 85% 10%, rgba(255, 220, 160, 0.35), transparent 45%), linear-gradient(150deg, #6b3f24, #2a170d);
+    span {
+      top: 50%;
+      left: 12%;
+      display: grid;
+      place-items: center;
+      width: 40%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #f1dfc0;
+      color: #3a2516;
+      font: 700 3.4em/1 Georgia, serif;
+      transform: translateY(-50%);
+      box-shadow: 0 0.6em 1.2em -0.4em rgba(0, 0, 0, 0.6);
+    }
+    i {
+      right: 10%;
+      bottom: 12%;
+      width: 32%;
+      height: 50%;
+      border-radius: 0.3em;
+      background: repeating-linear-gradient(90deg, #c9a24a 0 0.35em, #b88f36 0.35em 0.7em);
+      transform: rotate(-8deg);
+      box-shadow: 0 0.6em 1.2em -0.4em rgba(0, 0, 0, 0.6);
+    }
+  }
+  &--bodega {
+    background: radial-gradient(circle at 50% 110%, rgba(233, 211, 163, 0.3), transparent 55%), linear-gradient(160deg, #6a2432, #2b0d14);
+    i {
+      bottom: 0;
+      width: 15%;
+      border-radius: 2.2em 2.2em 0 0;
+      background: linear-gradient(#f0dcae, #c9a24a);
+      &:nth-child(1) { left: 24%; height: 56%; }
+      &:nth-child(2) { left: 42.5%; height: 74%; background: linear-gradient(#f6ead0, #e0c27a); }
+      &:nth-child(3) { left: 61%; height: 48%; }
+    }
+  }
+  &--hotel {
+    background: linear-gradient(180deg, #f6d2a2 0 58%, #3e6b62 58%);
+    span { top: 20%; left: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: #e8673c; transform: translateX(-50%); }
+    i {
+      height: 3%;
+      border-radius: 1em;
+      background: rgba(255, 255, 255, 0.55);
+      &:nth-child(2) { top: 66%; left: 16%; right: 30%; }
+      &:nth-child(3) { top: 75%; left: 34%; right: 12%; }
+      &:nth-child(4) { top: 84%; left: 22%; right: 40%; }
+    }
+  }
+  &--libro {
+    background: #ece6da;
+    span { left: 8%; bottom: 4%; color: #1d1d1b; font: 400 6.2em/0.8 Georgia, serif; letter-spacing: -0.04em; }
+    i { top: 12%; right: 10%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #2f4a3a; }
+  }
+  [data-exp='terminal'] & {
+    isolation: isolate;
+    outline: 1px solid var(--p-acento);
+    outline-offset: -1px;
+    // Líneas de monitor arriba de la composición y, encima de todo, el verde como tono.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.45) 0 1px, transparent 1px 3px);
+    }
+    &::after { z-index: 2; background: var(--p-acento); mix-blend-mode: color; }
   }
 }
-.ld-pf-app__aviso {
+
+/* Métricas */
+.ld-pfv__metricas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0.9em 0;
+  border-block: 1px solid var(--p-linea);
+  text-align: center;
+  b { display: block; font: 400 1.9em/1 var(--p-titulo); }
+  small { color: var(--p-suave); font-size: 0.6em; letter-spacing: 0.12em; text-transform: uppercase; }
+  div + div { border-left: 1px solid var(--p-linea); }
+  [data-exp='terminal'] & b { color: var(--p-acento); font-size: 1.5em; font-weight: 700; }
+}
+
+/* Proyectos */
+.ld-pfv__obras { display: grid; gap: 1.3em; }
+.ld-pfv__seccion {
+  padding-bottom: 0.6em;
+  border-bottom: 1px solid var(--p-linea);
+  color: var(--p-suave);
+  font-size: 0.64em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  [data-exp='maison'] & { text-align: center; }
+  [data-exp='terminal'] &::before { content: '$ ls '; color: var(--p-acento); }
+}
+.ld-pfv__obra {
+  display: grid;
+  gap: 0.6em;
+  p { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6em; align-items: baseline; }
+  p span { grid-row: span 2; color: var(--p-acento); font: 400 1.5em/1 var(--p-titulo); }
+  b { font-size: 0.9em; }
+  small { color: var(--p-suave); font-size: 0.66em; }
+  // Revista alterna el tamaño de las fotos, como una doble página.
+  [data-exp='revista'] &:nth-child(odd) .ld-pfv__arte { width: 82%; margin-left: auto; }
+  [data-exp='maison'] & {
+    text-align: center;
+    p { grid-template-columns: 1fr; justify-items: center; }
+    p span { grid-row: auto; font-style: italic; font-size: 1.1em; }
+    .ld-pfv__arte { border-radius: 50% 50% 0 0 / 34% 34% 0 0; aspect-ratio: 3 / 3.6; width: 78%; margin-inline: auto; }
+  }
+  [data-exp='terminal'] & p span { font-size: 0.8em; font-weight: 700; &::before { content: '['; } &::after { content: ']'; } }
+}
+
+/* Galería */
+.ld-pfv__galeria {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 0.35em;
+  i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: var(--p-radio);
+    background: linear-gradient(140deg, var(--g), color-mix(in srgb, var(--g) 50%, #000));
+    &:first-child { grid-row: span 2; aspect-ratio: auto; }
+    &:last-child { grid-column: span 2; aspect-ratio: 2 / 1; }
+  }
+  [data-exp='terminal'] & i { filter: grayscale(1); outline: 1px solid var(--p-linea); }
+}
+
+/* Testimonio */
+.ld-pfv__cita {
+  margin: 0;
+  padding-left: 0.85em;
+  border-left: 0.2em solid var(--p-acento);
+  p { font: italic 400 1.2em/1.25 var(--p-titulo); }
+  cite { display: block; margin-top: 0.5em; color: var(--p-suave); font-size: 0.64em; font-style: normal; }
+  [data-exp='maison'] & { padding: 0; border: 0; text-align: center; }
+  [data-exp='terminal'] & p { font-size: 0.9em; font-style: normal; }
+}
+
+/* Cierre */
+.ld-pfv__cierre {
+  padding: 1.5em 1em;
+  border-radius: calc(var(--p-radio) * 2.5);
+  background: var(--p-acento);
+  color: var(--p-sobre-acento);
+  text-align: center;
+  p { font: 400 1.8em/1 var(--p-titulo); }
+  span {
+    display: inline-block;
+    margin-top: 0.85em;
+    padding: 0.65em 1.15em;
+    border-radius: 999px;
+    background: var(--p-sobre-acento);
+    color: var(--p-acento);
+    font-size: 0.72em;
+    font-weight: 700;
+  }
+  [data-exp='terminal'] & span { border-radius: 0; }
+}
+
+/* El barrido que tapa el cambio de dirección de arte */
+.ld-pfv__barrido {
   position: absolute;
-  left: 0.8em;
-  right: 0.8em;
-  bottom: 1em;
-  padding: 0.8em 1em;
-  border-radius: 0.8em;
-  background: var(--ld-tinta);
-  color: #fff;
-  font-size: 4cqi;
-  font-weight: 600;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  transform: translateY(1.5em);
-  animation: ld-pf-aviso 9s ease-in-out infinite;
+  inset: 0;
+  z-index: 2;
+  background: var(--p-acento);
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  .ld-pfv--barrido & { animation: ld-pfv-barrido 0.9s cubic-bezier(0.77, 0, 0.18, 1) both; }
+}
+
+/* La tarjeta de abajo: qué dirección de arte se está viendo */
+.ld-pf__estilos {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.45rem;
+  margin-top: -1.1rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 1rem 1rem 1rem 0.3rem;
+  background: #fff;
+  color: var(--ld-tinta);
+  box-shadow: 0 18px 40px -16px rgba(80, 60, 30, 0.5);
+  transform: translateX(2.2rem) rotate(1.5deg);
+  small { color: var(--ld-tinta-suave); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  div { display: flex; gap: 0.3rem; }
+  span {
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    background: #f1ece2;
+    color: #5b5346;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    &.activo { background: var(--ld-tinta); color: var(--ld-verde); }
+  }
 }
 
 @keyframes ld-pf-flota {
   0%, 100% { transform: translateX(-2.2rem) translateY(0) rotate(-2deg); }
   50% { transform: translateX(-2.2rem) translateY(-6px) rotate(-1deg); }
 }
-@keyframes ld-pf-uno {
-  0%, 40% { border-color: var(--ld-verde); background: #f1fbf7; }
-  44%, 100% { border-color: var(--ld-borde-dia); background: #fff; }
+@keyframes ld-pfv-recorre {
+  0%, 9% { transform: none; }
+  24%, 32% { transform: translateY(calc((-100% + 100cqh) * 0.3)); }
+  47%, 55% { transform: translateY(calc((-100% + 100cqh) * 0.63)); }
+  72%, 86% { transform: translateY(calc(-100% + 100cqh)); }
+  97%, 100% { transform: none; }
 }
-@keyframes ld-pf-dos {
-  0%, 40% { border-color: var(--ld-borde-dia); background: #fff; }
-  44%, 100% { border-color: var(--ld-verde); background: #f1fbf7; }
+@keyframes ld-pfv-barrido {
+  0% { clip-path: inset(0 100% 0 0); }
+  45%, 55% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 100%); }
 }
-@keyframes ld-pf-radio-uno {
-  0%, 40% { border-color: var(--ld-verde); box-shadow: inset 0 0 0 0.25em #fff, inset 0 0 0 1em var(--ld-verde); }
-  44%, 100% { border-color: #b9c2cf; box-shadow: none; }
-}
-@keyframes ld-pf-radio-dos {
-  0%, 40% { border-color: #b9c2cf; box-shadow: none; }
-  44%, 100% { border-color: var(--ld-verde); box-shadow: inset 0 0 0 0.25em #fff, inset 0 0 0 1em var(--ld-verde); }
-}
-@keyframes ld-pf-toque {
-  0%, 36% { opacity: 0; transform: scale(1.6); }
-  40% { opacity: 1; transform: scale(1); }
-  47%, 100% { opacity: 0; transform: scale(0.8); }
-}
-@keyframes ld-pf-toque-boton {
-  0%, 58% { opacity: 0; transform: scale(1.6); }
-  62% { opacity: 1; transform: scale(1); }
-  69%, 100% { opacity: 0; transform: scale(0.8); }
-}
-@keyframes ld-pf-boton {
-  0%, 60% { transform: none; }
-  63% { transform: scale(0.96); }
-  66%, 100% { transform: none; }
-}
-@keyframes ld-pf-aviso {
-  0%, 66% { opacity: 0; transform: translateY(1.5em); }
-  70%, 92% { opacity: 1; transform: none; }
-  96%, 100% { opacity: 0; transform: translateY(1.5em); }
-}
+@keyframes ld-pfv-cursor { 50% { opacity: 0; } }
 
 /* ---------- 8. Instalar la app (oscuro) ---------- */
 // Qué modo se ve lo pone inicio.js en data-plataforma (escritorio | android | ios | lista). Sin

@@ -118,6 +118,41 @@ const instalarRecorridos = () => {
   addEventListener('resize', medir, { passive: true });
 };
 
+// Portfolio: la página dentro del celular se recorre sola con CSS (ld-pfv-recorre) y, cada vez
+// que vuelve arriba, cambia de dirección de arte detrás de un barrido. Solo corre en pantalla.
+const EXPERIENCIAS_PF = ['revista', 'maison', 'terminal'];
+
+const instalarPortfolio = () => {
+  const visual = $('#pf-visual');
+  const pantalla = visual?.querySelector('.ld-pfv');
+  const pagina = visual?.querySelector('.ld-pfv__pagina');
+  if (!pantalla || !pagina || sinMovimiento) return;
+  const chips = [...visual.querySelectorAll('.ld-pf__estilos [data-exp]')];
+  let actual = 0;
+
+  pagina.addEventListener('animationiteration', evento => {
+    if (evento.target !== pagina) return;
+    actual = (actual + 1) % EXPERIENCIAS_PF.length;
+    const exp = EXPERIENCIAS_PF[actual];
+    pantalla.classList.remove('ld-pfv--barrido');
+    void pantalla.offsetWidth;
+    pantalla.classList.add('ld-pfv--barrido');
+    // A mitad del barrido, con la pantalla tapada.
+    setTimeout(() => {
+      pantalla.dataset.exp = exp;
+      chips.forEach(chip => chip.classList.toggle('activo', chip.dataset.exp === exp));
+    }, 420);
+  });
+
+  if (!('IntersectionObserver' in window)) {
+    visual.classList.add('en-pantalla');
+    return;
+  }
+  new IntersectionObserver(([entrada]) => {
+    visual.classList.toggle('en-pantalla', entrada.isIntersecting);
+  }, { threshold: 0.2 }).observe(visual);
+};
+
 // Selector mensual / anual del plan Pro.
 const instalarPeriodo = () => {
   // Cada texto que cambia con el período lleva data-mes y data-anio.
@@ -231,5 +266,6 @@ instalarApariciones();
 instalarInstalador();
 instalarCelular();
 instalarRecorridos();
+instalarPortfolio();
 instalarPeriodo();
 instalarCabeceraYFijo();
